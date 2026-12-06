@@ -7,7 +7,7 @@ import urllib.parse
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
-from playwright_stealth import stealth_sync
+page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
 
 # ==========================================
 # KONFIGURACJA UŻYTKOWNIKA
