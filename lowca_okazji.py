@@ -136,7 +136,7 @@ SZUKANE_PRODUKTY = [
         ]
     },
 
-    # --- OSTRZA ONEBLADE 360 ---
+    # --- OSTRZA ONEBLADE 360 (SZUKANE TYLKO NA PEPPER.PL) ---
     {
         "nazwa": "Ostrza Philips OneBlade 360",
         "fraza": "oneblade 360 ostrza",
@@ -152,7 +152,7 @@ SZUKANE_PRODUKTY = [
 ]
 
 ZAPYTANIA_OLX_TUR_1 = ["rtx 5060", "rtx 5070", "ddr5", "ddr4 16gb"]
-ZAPYTANIA_OLX_TUR_2 = ["rog flow", "monitor oled 27", "oneblade 360 ostrza"]
+ZAPYTANIA_OLX_TUR_2 = ["rog flow", "monitor oled 27"]
 
 # ==========================================
 # OBSŁUGA PAMIĘCI (SŁOWNIK {LINK: CENA})
@@ -344,17 +344,17 @@ def sprawdz_pepper(page, konf):
         print(f"   ⚠️ [Pepper.pl] Błąd: {e}")
 
 def sprawdz_dealsy_rss():
-    # Pobieramy kanał RSS Dealsy.pl (działa bez blokad i bez renderowania strony)
     url = "https://dealsy.pl/feed/"
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "application/rss+xml, application/xml, text/xml"
     }
     try:
         resp = requests.get(url, headers=headers, timeout=10)
-        if resp.status_code != 200:
-            print(f"   ⛔ [Dealsy.pl RSS] HTTP {resp.status_code}")
+        if resp.status_code != 200 or not resp.text.strip().startswith("<"):
+            print(f"   ℹ️ [Dealsy.pl RSS] Kanał niedostępny (HTTP {resp.status_code}) — pomijam.")
             return
-        root = ET.fromstring(resp.content)
+        root = ET.fromstring(resp.text.strip())
         items = root.findall(".//item")
         print(f"   [Dealsy.pl RSS] Pobrano {len(items)} najnowszych wpisów.")
         for item in items[:30]:
@@ -375,7 +375,7 @@ def sprawdz_dealsy_rss():
             cena = wyczysc_cene(dopasowanie_ceny.group(1)) if dopasowanie_ceny else None
             dopasuj_i_wyslij("Dealsy.pl", "OKAZJA / ALERT", tytul, cena, link)
     except Exception as e:
-        print(f"   ⚠️ [Dealsy.pl RSS] Błąd: {e}")
+        print(f"   ℹ️ [Dealsy.pl RSS] Pominięto: {e}")
 
 # ==========================================
 # POJEDYNCZY CYKL SKANOWANIA
@@ -399,7 +399,6 @@ def uruchom_skan():
         page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2}", lambda route: route.abort())
 
         if TURA_SKANU == "1":
-            # Tura 1: 4 zapytania OLX (GPU + RAM) + cały Pepper.pl + Dealsy.pl RSS
             for fraza in ZAPYTANIA_OLX_TUR_1:
                 if not sprawdz_olx(page, fraza):
                     break
@@ -410,7 +409,6 @@ def uruchom_skan():
 
             sprawdz_dealsy_rss()
         else:
-            # Tura 2 (nowy kontener z czystym IP): pozostałe 3 zapytania OLX (Laptopy, Monitory, Ostrza)
             for fraza in ZAPYTANIA_OLX_TUR_2:
                 if not sprawdz_olx(page, fraza):
                     break
