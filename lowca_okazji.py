@@ -22,6 +22,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "rtx 5060",
         "max_cena": 1100,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": False,
         "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
     {
@@ -29,6 +30,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "rtx 5060 ti",
         "max_cena": 1450,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": False,
         "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
     {
@@ -36,6 +38,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "rtx 5070",
         "max_cena": 2150,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": False,
         "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
 
@@ -45,6 +48,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "ram ddr5 16gb",
         "max_cena": 450,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": False,
         "wyklucz": ["sodimm", "so-dimm", "laptop", "8gb", "8 gb", "4gb", "ddr4", "ddr3", "uszkodzon"]
     },
     {
@@ -52,6 +56,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "ram ddr5 32gb",
         "max_cena": 850,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": False,
         "wyklucz": ["sodimm", "so-dimm", "laptop", "16gb", "8gb", "ddr4", "ddr3", "uszkodzon"]
     },
 
@@ -61,6 +66,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "ram ddr4 16gb",
         "max_cena": 130,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": True,
         "wyklucz": [
             "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
             "2x8", "2x 8", "2 x 8", "kit", "dual", "8gb", "8 gb", "4gb",
@@ -72,6 +78,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "ram ddr4 2x16gb",
         "max_cena": 250,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": True,
         "wyklucz": [
             "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
             "1x32", "1x 32", "4x8", "4x 8", "single", "8gb", "8 gb",
@@ -85,20 +92,16 @@ SZUKANE_PRODUKTY = [
         "fraza": "rog flow x13",
         "max_cena": 3200,
         "tylko_open_box": False,
-        "wyklucz": [
-            "uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca",
-            "x16", "z13"
-        ]
+        "tylko_rynek_wtorny": True,
+        "wyklucz": ["uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca", "x16", "z13"]
     },
     {
         "nazwa": "ASUS ROG Flow X16",
         "fraza": "rog flow x16",
         "max_cena": 4500,
         "tylko_open_box": False,
-        "wyklucz": [
-            "uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca",
-            "x13", "z13"
-        ]
+        "tylko_rynek_wtorny": True,
+        "wyklucz": ["uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca", "x13", "z13"]
     },
 
     # --- MONITORY OLED ---
@@ -107,6 +110,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "Q27G41ZDF",
         "max_cena": 1250,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": False,
         "wyklucz": ["uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "pudełko", "karton"]
     },
     {
@@ -114,6 +118,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "monitor oled 27",
         "max_cena": 1650,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": False,
         "wyklucz": ["uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "pudełko", "karton", "folia", "szkło"]
     },
 
@@ -121,29 +126,32 @@ SZUKANE_PRODUKTY = [
     {
         "nazwa": "Ostrza Philips OneBlade 360",
         "fraza": "philips oneblade 360 ostrza",
-        "max_cena": 65,
+        "max_cena": 9999,
         "tylko_open_box": False,
+        "tylko_rynek_wtorny": False,
         "wyklucz": ["zamiennik", "zamienniki", "nieoryginalne", "etui", "pokrowiec", "nasadka", "grzebień", "ładowarka", "kabel"]
     }
 ]
 
 # ==========================================
-# OBSŁUGA PAMIĘCI (PLIK JSON)
+# OBSŁUGA PAMIĘCI (PLIK JSON - OPCJA B)
 # ==========================================
 
 def wczytaj_pamiec():
     if os.path.exists(PLIK_PAMIECI):
         try:
             with open(PLIK_PAMIECI, "r", encoding="utf-8") as f:
-                return set(json.load(f))
+                dane = json.load(f)
+                return set(dane) if isinstance(dane, list) else set()
         except Exception:
             return set()
     return set()
 
 def zapisz_pamiec(wyslane_set):
     lista = list(wyslane_set)[-2500:]
+    zawartosc = lista if lista else "Nothing here, Go Along...."
     with open(PLIK_PAMIECI, "w", encoding="utf-8") as f:
-        json.dump(lista, f, indent=2, ensure_ascii=False)
+        json.dump(zawartosc, f, indent=2, ensure_ascii=False)
 
 WYSŁANE_OFERTY = wczytaj_pamiec()
 
@@ -160,13 +168,11 @@ def wyslij_powiadomienie(sklep, typ_oferty, produkt_nazwa, tytul, cena, link):
         f"**Cena:** {cena} zł\n"
         f"🔗 [Przejdź do oferty]({link})"
     )
-    print("\n" + "="*55)
-    print(wiadomosc.replace("**", ""))
-    print("="*55 + "\n")
+    print(f"✅ TRAFIENIE: [{sklep}] {tytul} - {cena} zł")
 
     if DISCORD_WEBHOOK_URL:
         try:
-            requests.post(DISCORD_WEBHOOK_URL, json={"content": wiadomosc})
+            requests.post(DISCORD_WEBHOOK_URL, json={"content": wiadomosc}, timeout=10)
         except Exception as e:
             print(f"[Błąd Discorda]: {e}")
 
@@ -193,7 +199,6 @@ def czy_pasuje(tytul, cena, konfiguracja, wymus_open_box=False):
         if "32gb" not in tytul_lower.replace(" ", "") and "2x16" not in tytul_lower.replace(" ", ""):
             return False
 
-    # Minimalny próg 1200 zł odsiewa same akcesoria (ładowarki, stacje XG Mobile, etui, pudełka)
     if "ASUS ROG Flow" in konfiguracja["nazwa"] and cena < 1200:
         return False
 
@@ -208,6 +213,11 @@ def czy_pasuje(tytul, cena, konfiguracja, wymus_open_box=False):
 
     return True
 
+def pobierz_html(page, url, czekaj_ms=1500):
+    page.goto(url, wait_until="domcontentloaded", timeout=15000)
+    page.wait_for_timeout(czekaj_ms)
+    return BeautifulSoup(page.content(), "html.parser")
+
 # ==========================================
 # SKANERY SKLEPÓW
 # ==========================================
@@ -216,9 +226,7 @@ def sprawdz_xkom_outlet_allegro(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://allegro.pl/uzytkownik/x-kom_outlet?string={query}&order=p"
     try:
-        page.goto(url, timeout=30000)
-        page.wait_for_timeout(3000)
-        soup = BeautifulSoup(page.content(), "html.parser")
+        soup = pobierz_html(page, url, 1500)
         for oferta in soup.select("article")[:8]:
             tytul_el = oferta.select_one("h2 a")
             cena_el = oferta.select_one('[aria-label*="zł aktualna cena"], [aria-label*="zł cena"]')
@@ -229,208 +237,14 @@ def sprawdz_xkom_outlet_allegro(page, konf):
                 if link and link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf, wymus_open_box=True):
                     WYSŁANE_OFERTY.add(link)
                     wyslij_powiadomienie("x-kom OUTLET (Allegro)", "OPEN BOX", konf["nazwa"], tytul, cena, link)
-    except Exception as e:
-        print(f"[Błąd x-kom Outlet]: {e}")
+    except Exception:
+        pass
 
 def sprawdz_media_expert_outlet(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.mediaexpert.pl/outlet?query[querystring]={query}&sort=price_asc"
     try:
-        page.goto(url, timeout=30000)
-        page.wait_for_timeout(3000)
-        soup = BeautifulSoup(page.content(), "html.parser")
+        soup = pobierz_html(page, url, 1500)
         for oferta in soup.select(".offer-box")[:8]:
             tytul_el = oferta.select_one("h2.name a")
-            cena_el = oferta.select_one(".main-price .whole")
-            if tytul_el and cena_el:
-                tytul = tytul_el.get_text(strip=True)
-                cena = wyczysc_cene(cena_el.get_text())
-                href = tytul_el.get("href")
-                link = f"https://www.mediaexpert.pl{href}" if href.startswith("/") else href
-                if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf, wymus_open_box=True):
-                    WYSŁANE_OFERTY.add(link)
-                    wyslij_powiadomienie("Media Expert OUTLET", "OPEN BOX", konf["nazwa"], tytul, cena, link)
-    except Exception as e:
-        print(f"[Błąd Media Expert Outlet]: {e}")
-
-def sprawdz_allegro(page, konf):
-    query = urllib.parse.quote(konf["fraza"])
-    filtr_stanu = "&stan=powystawowy&stan=po-zwrocie" if konf.get("tylko_open_box") else ""
-    url = f"https://allegro.pl/listing?string={query}&order=n{filtr_stanu}"
-    try:
-        page.goto(url, timeout=30000)
-        page.wait_for_timeout(3500)
-        soup = BeautifulSoup(page.content(), "html.parser")
-        for oferta in soup.select("article")[:10]:
-            tytul_el = oferta.select_one("h2 a")
-            cena_el = oferta.select_one('[aria-label*="zł aktualna cena"], [aria-label*="zł cena"]')
-            if tytul_el and cena_el:
-                tytul = tytul_el.get_text(strip=True)
-                cena = wyczysc_cene(cena_el.get("aria-label"))
-                link = tytul_el.get("href").split("?")[0]
-                if link and link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf, wymus_open_box=bool(filtr_stanu)):
-                    WYSŁANE_OFERTY.add(link)
-                    typ = "OPEN BOX / ZWROT" if filtr_stanu else "OFERTA"
-                    wyslij_powiadomienie("Allegro", typ, konf["nazwa"], tytul, cena, link)
-    except Exception as e:
-        print(f"[Błąd Allegro]: {e}")
-
-def sprawdz_olx(page, konf):
-    query = urllib.parse.quote(konf["fraza"])
-    url = f"https://www.olx.pl/oferty/q-{query}/?search%5Border%5D=created_at:desc"
-    try:
-        page.goto(url, timeout=30000)
-        page.wait_for_timeout(3000)
-        soup = BeautifulSoup(page.content(), "html.parser")
-        for oferta in soup.select('[data-cy="l-card"]')[:10]:
-            tytul_el = oferta.select_one("h6")
-            cena_el = oferta.select_one('[data-testid="ad-price"]')
-            link_el = oferta.select_one("a")
-            if tytul_el and cena_el and link_el:
-                tytul = tytul_el.get_text(strip=True)
-                cena = wyczysc_cene(cena_el.get_text())
-                href = link_el.get("href").split("#")[0]
-                link = href if href.startswith("http") else f"https://www.olx.pl{href}"
-                if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf):
-                    WYSŁANE_OFERTY.add(link)
-                    wyslij_powiadomienie("OLX", "OGŁOSZENIE", konf["nazwa"], tytul, cena, link)
-    except Exception as e:
-        print(f"[Błąd OLX]: {e}")
-
-def sprawdz_xkom(page, konf):
-    if konf.get("tylko_open_box"):
-        return
-    query = urllib.parse.quote(konf["fraza"])
-    url = f"https://www.x-kom.pl/szukaj?q={query}&sort_by=price_asc"
-    try:
-        page.goto(url, timeout=30000)
-        page.wait_for_timeout(3000)
-        soup = BeautifulSoup(page.content(), "html.parser")
-        for prod in soup.select('div[data-name="productCard"]')[:8]:
-            tytul_el = prod.select_one("h3")
-            cena_el = prod.select_one('[data-name="productPrice"]')
-            link_el = prod.select_one("a")
-            if tytul_el and cena_el and link_el:
-                tytul = tytul_el.get_text(strip=True)
-                cena = wyczysc_cene(cena_el.get_text())
-                href = link_el.get("href")
-                link = f"https://www.x-kom.pl{href}" if href.startswith("/") else href
-                if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf):
-                    WYSŁANE_OFERTY.add(link)
-                    wyslij_powiadomienie("x-kom", "SKLEP", konf["nazwa"], tytul, cena, link)
-    except Exception as e:
-        print(f"[Błąd x-kom]: {e}")
-
-def sprawdz_media_expert(page, konf):
-    if konf.get("tylko_open_box"):
-        return
-    query = urllib.parse.quote(konf["fraza"])
-    url = f"https://www.mediaexpert.pl/search?query[querystring]={query}&sort=price_asc"
-    try:
-        page.goto(url, timeout=30000)
-        page.wait_for_timeout(3000)
-        soup = BeautifulSoup(page.content(), "html.parser")
-        for oferta in soup.select(".offer-box")[:8]:
-            tytul_el = oferta.select_one("h2.name a")
-            cena_el = oferta.select_one(".main-price .whole")
-            if tytul_el and cena_el:
-                tytul = tytul_el.get_text(strip=True)
-                cena = wyczysc_cene(cena_el.get_text())
-                href = tytul_el.get("href")
-                link = f"https://www.mediaexpert.pl{href}" if href.startswith("/") else href
-                if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf):
-                    WYSŁANE_OFERTY.add(link)
-                    wyslij_powiadomienie("Media Expert", "SKLEP", konf["nazwa"], tytul, cena, link)
-    except Exception as e:
-        print(f"[Błąd Media Expert]: {e}")
-
-def sprawdz_euro_rtv(page, konf):
-    query = urllib.parse.quote(konf["fraza"])
-    url = f"https://www.euro.com.pl/search.bhtml?keyword={query}"
-    try:
-        page.goto(url, timeout=30000)
-        page.wait_for_timeout(3000)
-        soup = BeautifulSoup(page.content(), "html.parser")
-        for oferta in soup.select(".box-medium")[:8]:
-            tytul_el = oferta.select_one("h4 a")
-            cena_el = oferta.select_one(".price-template__large--total")
-            tekst_calosci = oferta.get_text(" ", strip=True).lower()
-            if tytul_el and cena_el:
-                tytul = tytul_el.get_text(strip=True)
-                cena = wyczysc_cene(cena_el.get_text())
-                href = tytul_el.get("href")
-                link = f"https://www.euro.com.pl{href}" if href.startswith("/") else href
-                jest_outlet = "outlet" in tekst_calosci or "ekspozycj" in tekst_calosci
-                if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf, wymus_open_box=jest_outlet):
-                    WYSŁANE_OFERTY.add(link)
-                    typ = "OUTLET" if jest_outlet else "SKLEP"
-                    wyslij_powiadomienie("RTV Euro AGD", typ, konf["nazwa"], tytul, cena, link)
-    except Exception as e:
-        print(f"[Błąd RTV Euro AGD]: {e}")
-
-def sprawdz_media_markt(page, konf):
-    query = urllib.parse.quote(konf["fraza"])
-    url = f"https://mediamarkt.pl/pl/search.html?query={query}&sort=currentprice+asc"
-    try:
-        page.goto(url, timeout=30000)
-        page.wait_for_timeout(3000)
-        soup = BeautifulSoup(page.content(), "html.parser")
-        for oferta in soup.select('[data-test="mms-product-card"]')[:8]:
-            tytul_el = oferta.select_one('[data-test="product-title"]')
-            cena_el = oferta.select_one('[data-test="mms-price"]')
-            link_el = oferta.select_one("a")
-            tekst_calosci = oferta.get_text(" ", strip=True).lower()
-            if tytul_el and cena_el and link_el:
-                tytul = tytul_el.get_text(strip=True)
-                cena = wyczysc_cene(cena_el.get_text())
-                href = link_el.get("href")
-                link = f"https://mediamarkt.pl{href}" if href.startswith("/") else href
-                jest_outlet = "outlet" in tekst_calosci or "ekspozycj" in tekst_calosci
-                if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf, wymus_open_box=jest_outlet):
-                    WYSŁANE_OFERTY.add(link)
-                    typ = "OUTLET" if jest_outlet else "SKLEP"
-                    wyslij_powiadomienie("Media Markt", typ, konf["nazwa"], tytul, cena, link)
-    except Exception as e:
-        print(f"[Błąd Media Markt]: {e}")
-
-# ==========================================
-# POJEDYNCZY CYKL SKANOWANIA
-# ==========================================
-
-def uruchom_skan():
-    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start pojedynczego skanu GitHub Actions...")
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-            viewport={"width": 1920, "height": 1080},
-            locale="pl-PL"
-        )
-        page = context.new_page()
-
-        for konf in SZUKANE_PRODUKTY:
-            print(f"🔎 Szukam: {konf['nazwa']} (max {konf['max_cena']} zł)...")
-            sprawdz_xkom_outlet_allegro(page, konf)
-            time.sleep(random.uniform(1, 2))
-            sprawdz_media_expert_outlet(page, konf)
-            time.sleep(random.uniform(1, 2))
-            sprawdz_allegro(page, konf)
-            time.sleep(random.uniform(1, 2))
-            sprawdz_olx(page, konf)
-            time.sleep(random.uniform(1, 2))
-            sprawdz_xkom(page, konf)
-            time.sleep(random.uniform(1, 2))
-            sprawdz_media_expert(page, konf)
-            time.sleep(random.uniform(1, 2))
-            sprawdz_euro_rtv(page, konf)
-            time.sleep(random.uniform(1, 2))
-            sprawdz_media_markt(page, konf)
-            time.sleep(random.uniform(1, 3))
-
-        browser.close()
-
-    zapisz_pamiec(WYSŁANE_OFERTY)
-    print("✅ Skan zakończony, pamięć zapisana.")
-
-if __name__ == "__main__":
-    uruchom_skan()
+            cena_el =
