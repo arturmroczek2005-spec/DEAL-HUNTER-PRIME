@@ -23,7 +23,7 @@ SZUKANE_PRODUKTY = [
         "nazwa": "RTX 5060",
         "fraza": "rtx 5060",
         "min_cena": 500,
-        "max_cena": 1100,
+        "max_cena": 9999,
         "wymagaj": ["5060"],
         "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
@@ -67,7 +67,7 @@ SZUKANE_PRODUKTY = [
         "nazwa": "RAM DDR4 16GB (1 kość)",
         "fraza": "ddr4 16gb",
         "min_cena": 45,
-        "max_cena": 130,
+        "max_cena": 800,
         "wymagaj": ["ddr4"],
         "wyklucz": [
             "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
@@ -93,7 +93,7 @@ SZUKANE_PRODUKTY = [
         "nazwa": "ASUS ROG Flow X13",
         "fraza": "rog flow x13",
         "min_cena": 1500,
-        "max_cena": 3200,
+        "max_cena": 9999,
         "wymagaj": ["flow x13", "rog flow"],
         "wyklucz": [
             "uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca",
@@ -104,7 +104,7 @@ SZUKANE_PRODUKTY = [
         "nazwa": "ASUS ROG Flow X16",
         "fraza": "rog flow x16",
         "min_cena": 2000,
-        "max_cena": 4500,
+        "max_cena": 4000,
         "wymagaj": ["flow x16", "rog flow"],
         "wyklucz": [
             "uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca",
@@ -118,7 +118,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "Q27G41ZDF",
         "min_cena": 400,
         "max_cena": 900,
-        "wymagaj": ["q27g41", "aoc"],
+        "wymagaj": ["q27g41", "aoc", "q27g41df"],
         "wyklucz": [
             "uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "stojak",
             "pudełko", "karton", "lenovo", "legion", "samsung", "lg", "msi", "dell"
