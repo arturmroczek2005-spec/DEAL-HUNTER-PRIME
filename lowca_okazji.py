@@ -160,7 +160,6 @@ def wczytaj_pamiec():
                 dane = json.load(f)
                 if isinstance(dane, dict):
                     return dane
-                # Kompatybilność wsteczna, jeśli wcześniej była lista linków
                 if isinstance(dane, list):
                     return {link: 0 for link in dane}
         except Exception:
@@ -168,7 +167,6 @@ def wczytaj_pamiec():
     return {}
 
 def zapisz_pamiec(wyslane_dict):
-    # Zachowujemy maksymalnie 2500 najnowszych wpisów
     elementy = list(wyslane_dict.items())[-2500:]
     slownik = dict(elementy)
     zawartosc = slownik if slownik else "Nothing here, Go Along...."
@@ -214,16 +212,17 @@ def przetworz_oferte(zrodlo, typ_oferty, konf, tytul, cena, link):
     if not link or not czy_pasuje(tytul, cena, konf):
         return
 
-    # 1. Oferta zupełnie nowa
-    if link not in WYSŁANE_OFERTY:
-        WYSŁANE_OFERTY[link] = cena
-        wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, link)
-    # 2. Oferta była już wysłana, ale jej cena spadła!
+    # Czyścimy parametry po '?' i '#', żeby uniknąć duplikatów (np. ogłoszenie wyróżnione vs zwykłe)
+    czysty_link = link.split("#")[0].split("?")[0]
+
+    if czysty_link not in WYSŁANE_OFERTY:
+        WYSŁANE_OFERTY[czysty_link] = cena
+        wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, czysty_link)
     else:
-        poprzednia_cena = WYSŁANE_OFERTY[link]
+        poprzednia_cena = WYSŁANE_OFERTY[czysty_link]
         if isinstance(poprzednia_cena, (int, float)) and poprzednia_cena > 0 and cena < poprzednia_cena:
-            WYSŁANE_OFERTY[link] = cena
-            wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, link, stara_cena=poprzednia_cena)
+            WYSŁANE_OFERTY[czysty_link] = cena
+            wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, czysty_link, stara_cena=poprzednia_cena)
 
 def wyczysc_cene(tekst_ceny):
     if not tekst_ceny:
@@ -261,8 +260,8 @@ def czy_pasuje(tytul, cena, konfiguracja):
 
     return True
 
-def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=900):
-    resp = page.goto(url, wait_until="domcontentloaded", timeout=15000)
+def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=1400):
+    resp = page.goto(url, wait_until="load", timeout=20000)
     page.wait_for_timeout(czekaj_ms)
     status = resp.status if resp else "brak"
     tytul_strony = page.title()
@@ -279,9 +278,9 @@ def sprawdz_olx(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.olx.pl/oferty/q-{query}/?search%5Border%5D=created_at:desc"
     try:
-        soup = pobierz_html(page, url, "OLX", 900)
+        soup = pobierz_html(page, url, "OLX", 1200)
         if not soup:
-            return
+            return False
         oferty = soup.select('[data-cy="l-card"]')
         print(f"   [OLX] Przeglądam {min(len(oferty), 25)} z {len(oferty)} ogłoszeń.")
         for oferta in oferty[:25]:
@@ -291,17 +290,19 @@ def sprawdz_olx(page, konf):
             if tytul_el and cena_el and link_el:
                 tytul = tytul_el.get_text(strip=True)
                 cena = wyczysc_cene(cena_el.get_text())
-                href = link_el.get("href").split("#")[0]
+                href = link_el.get("href")
                 link = href if href.startswith("http") else f"https://www.olx.pl{href}"
                 przetworz_oferte("OLX", "OGŁOSZENIE", konf, tytul, cena, link)
+        return True
     except Exception as e:
         print(f"   ⚠️ [OLX] Błąd: {e}")
+        return True
 
 def sprawdz_pepper(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.pepper.pl/search?q={query}&sortBy=new"
     try:
-        soup = pobierz_html(page, url, "Pepper.pl", 900)
+        soup = pobierz_html(page, url, "Pepper.pl", 1600)
         if not soup:
             return
         okazje = soup.select("article.thread")
@@ -322,13 +323,19 @@ def sprawdz_pepper(page, konf):
     except Exception as e:
         print(f"   ⚠️ [Pepper.pl] Błąd: {e}")
 
-def sprawdz_dealsy(page, konf):
+def sprawdz_dealsy(konf):
+    # Dealsy działa szybko i bez ERR_ABORTED przez zwykłe żądanie HTTP
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://dealsy.pl/?s={query}"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    }
     try:
-        soup = pobierz_html(page, url, "Dealsy.pl", 900)
-        if not soup:
+        resp = requests.get(url, headers=headers, timeout=10)
+        if resp.status_code != 200:
+            print(f"   ⛔ [Dealsy.pl] Status HTTP {resp.status_code}")
             return
+        soup = BeautifulSoup(resp.text, "html.parser")
         wpisy = soup.select("article, .post, .deal-item")
         print(f"   [Dealsy.pl] Przeglądam {min(len(wpisy), 15)} z {len(wpisy)} wpisów.")
         for wpis in wpisy[:15]:
@@ -364,7 +371,7 @@ def sprawdz_dealsy(page, konf):
 
 def uruchom_skan():
     start = time.time()
-    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start szybkiego skanu (OLX + Pepper.pl + Dealsy.pl)...")
+    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start skanu (OLX + Pepper.pl + Dealsy.pl)...")
     if not DISCORD_WEBHOOK_URL:
         print("❌ KRYTYCZNE: Brak DISCORD_WEBHOOK_URL w zmiennych środowiskowych!")
 
@@ -377,16 +384,24 @@ def uruchom_skan():
         )
         page = context.new_page()
         page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
-        page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2,css}", lambda route: route.abort())
+        page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2}", lambda route: route.abort())
 
-        for konf in SZUKANE_PRODUKTY:
+        olx_zablokowany = False
+
+        for idx, konf in enumerate(SZUKANE_PRODUKTY):
             print(f"🔎 Szukam: {konf['nazwa']} ({konf.get('min_cena', 15)} - {konf['max_cena']} zł)...")
-            sprawdz_olx(page, konf)
-            time.sleep(random.uniform(0.9, 1.5))
+            
+            if not olx_zablokowany:
+                udany_olx = sprawdz_olx(page, konf)
+                if not udany_olx:
+                    olx_zablokowany = True
+                    print("   ⏸️ Wstrzymuję dalsze odpytywanie OLX w tym cyklu (ochrona przed blokadą).")
+                else:
+                    # Bezpieczny odstęp dla OLX, żeby CloudFront nie rzucił 403 po 5. zapytaniu
+                    time.sleep(random.uniform(2.8, 4.2))
+
             sprawdz_pepper(page, konf)
-            time.sleep(random.uniform(0.3, 0.7))
-            sprawdz_dealsy(page, konf)
-            time.sleep(random.uniform(0.3, 0.7))
+            sprawdz_dealsy(konf)
 
         browser.close()
 
