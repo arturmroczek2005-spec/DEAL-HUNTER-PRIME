@@ -7,6 +7,7 @@ import urllib.parse
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
+from playwright_stealth import stealth_sync
 
 # ==========================================
 # KONFIGURACJA UŻYTKOWNIKA
@@ -23,7 +24,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1100,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
+        "wyklucz": ["uszkodzona", "uszkodzony",, "karton", "komputer", "pc", "laptop", "blok wodny"]
     },
     {
         "nazwa": "RTX 5060 Ti",
@@ -31,7 +32,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1450,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
+        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "blok wodny"]
     },
     {
         "nazwa": "RTX 5070",
@@ -39,7 +40,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 2150,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
+        "wyklucz": ["uszkodzona", "uszkodzony",, "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
 
     # --- PAMIĘĆ RAM DDR5 (MIN. 16 GB) ---
@@ -80,8 +81,7 @@ SZUKANE_PRODUKTY = [
         "tylko_open_box": False,
         "tylko_rynek_wtorny": True,
         "wyklucz": [
-            "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
-            "1x32", "1x 32", "4x8", "4x 8", "single", "8gb", "8 gb",
+            "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer","4x8", "4x 8","8gb", "8 gb",
             "ddr5", "ddr3", "uszkodzon"
         ]
     },
@@ -111,7 +111,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1250,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "pudełko", "karton"]
+        "wyklucz": ["uszkodzony", "wypalony", "uchwyt", "pudełko", "karton"]
     },
     {
         "nazwa": "Inne Monitory OLED 27 cali (QD-OLED / WOLED)",
@@ -119,17 +119,17 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1650,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "pudełko", "karton", "folia", "szkło"]
+        "wyklucz": ["uszkodzony", "wypalony", "karton", "folia", "szkło"]
     },
 
     # --- OSTRZA ONEBLADE 360 ---
     {
         "nazwa": "Ostrza Philips OneBlade 360",
         "fraza": "philips oneblade 360 ostrza",
-        "max_cena": 9999,
+        "max_cena": 999,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["zamiennik", "zamienniki", "nieoryginalne", "etui", "pokrowiec", "nasadka", "grzebień", "ładowarka", "kabel"]
+        "wyklucz": ["nieoryginalne", "etui", "pokrowiec", "nasadka", "ładowarka", "kabel"]
     }
 ]
 
@@ -172,9 +172,13 @@ def wyslij_powiadomienie(sklep, typ_oferty, produkt_nazwa, tytul, cena, link):
 
     if DISCORD_WEBHOOK_URL:
         try:
-            requests.post(DISCORD_WEBHOOK_URL, json={"content": wiadomosc}, timeout=10)
+            r = requests.post(DISCORD_WEBHOOK_URL, json={"content": wiadomosc}, timeout=10)
+            if r.status_code not in (200, 204):
+                print(f"[Błąd Discord HTTP {r.status_code}]: {r.text}")
         except Exception as e:
             print(f"[Błąd Discorda]: {e}")
+    else:
+        print("⚠️ UWAGA: Zmienna DISCORD_WEBHOOK_URL jest pusta! Sprawdź Secrets w GitHubie.")
 
 def wyczysc_cene(tekst_ceny):
     if not tekst_ceny:
@@ -213,9 +217,14 @@ def czy_pasuje(tytul, cena, konfiguracja, wymus_open_box=False):
 
     return True
 
-def pobierz_html(page, url, czekaj_ms=1500):
-    page.goto(url, wait_until="domcontentloaded", timeout=15000)
+def pobierz_html(page, url, nazwa_sklepu, czekaj_ms=2500):
+    resp = page.goto(url, wait_until="domcontentloaded", timeout=20000)
     page.wait_for_timeout(czekaj_ms)
+    status = resp.status if resp else "brak"
+    tytul_strony = page.title()
+    if status in (403, 429, 503) or "captcha" in tytul_strony.lower() or "datadome" in tytul_strony.lower() or "just a moment" in tytul_strony.lower():
+        print(f"   ⛔ [{nazwa_sklepu}] Zablokowano (HTTP {status} | Tytuł: {tytul_strony})")
+        return None
     return BeautifulSoup(page.content(), "html.parser")
 
 # ==========================================
@@ -226,8 +235,10 @@ def sprawdz_xkom_outlet_allegro(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://allegro.pl/uzytkownik/x-kom_outlet?string={query}&order=p"
     try:
-        soup = pobierz_html(page, url, 1500)
-        for oferta in soup.select("article")[:8]:
+        soup = pobierz_html(page, url, "x-kom Outlet", 2500)
+        if not soup: return
+        oferty = soup.select("article")
+        for oferta in oferty[:8]:
             tytul_el = oferta.select_one("h2 a")
             cena_el = oferta.select_one('[aria-label*="zł aktualna cena"], [aria-label*="zł cena"]')
             if tytul_el and cena_el:
@@ -237,14 +248,15 @@ def sprawdz_xkom_outlet_allegro(page, konf):
                 if link and link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf, wymus_open_box=True):
                     WYSŁANE_OFERTY.add(link)
                     wyslij_powiadomienie("x-kom OUTLET (Allegro)", "OPEN BOX", konf["nazwa"], tytul, cena, link)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"   ⚠️ [x-kom Outlet] Błąd: {e}")
 
 def sprawdz_media_expert_outlet(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.mediaexpert.pl/outlet?query[querystring]={query}&sort=price_asc"
     try:
-        soup = pobierz_html(page, url, 1500)
+        soup = pobierz_html(page, url, "Media Expert Outlet", 2500)
+        if not soup: return
         for oferta in soup.select(".offer-box")[:8]:
             tytul_el = oferta.select_one("h2.name a")
             cena_el = oferta.select_one(".main-price .whole")
@@ -256,16 +268,18 @@ def sprawdz_media_expert_outlet(page, konf):
                 if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf, wymus_open_box=True):
                     WYSŁANE_OFERTY.add(link)
                     wyslij_powiadomienie("Media Expert OUTLET", "OPEN BOX", konf["nazwa"], tytul, cena, link)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"   ⚠️ [Media Expert Outlet] Błąd: {e}")
 
 def sprawdz_allegro(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     filtr_stanu = "&stan=powystawowy&stan=po-zwrocie" if konf.get("tylko_open_box") else ""
     url = f"https://allegro.pl/listing?string={query}&order=n{filtr_stanu}"
     try:
-        soup = pobierz_html(page, url, 2000)
-        for oferta in soup.select("article")[:10]:
+        soup = pobierz_html(page, url, "Allegro", 2500)
+        if not soup: return
+        oferty = soup.select("article")
+        for oferta in oferty[:10]:
             tytul_el = oferta.select_one("h2 a")
             cena_el = oferta.select_one('[aria-label*="zł aktualna cena"], [aria-label*="zł cena"]')
             if tytul_el and cena_el:
@@ -276,15 +290,17 @@ def sprawdz_allegro(page, konf):
                     WYSŁANE_OFERTY.add(link)
                     typ = "OPEN BOX / ZWROT" if filtr_stanu else "OFERTA"
                     wyslij_powiadomienie("Allegro", typ, konf["nazwa"], tytul, cena, link)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"   ⚠️ [Allegro] Błąd: {e}")
 
 def sprawdz_olx(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.olx.pl/oferty/q-{query}/?search%5Border%5D=created_at:desc"
     try:
-        soup = pobierz_html(page, url, 1500)
-        for oferta in soup.select('[data-cy="l-card"]')[:10]:
+        soup = pobierz_html(page, url, "OLX", 2000)
+        if not soup: return
+        oferty = soup.select('[data-cy="l-card"]')
+        for oferta in oferty[:10]:
             tytul_el = oferta.select_one("h6")
             cena_el = oferta.select_one('[data-testid="ad-price"]')
             link_el = oferta.select_one("a")
@@ -296,8 +312,8 @@ def sprawdz_olx(page, konf):
                 if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf):
                     WYSŁANE_OFERTY.add(link)
                     wyslij_powiadomienie("OLX", "OGŁOSZENIE", konf["nazwa"], tytul, cena, link)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"   ⚠️ [OLX] Błąd: {e}")
 
 def sprawdz_xkom(page, konf):
     if konf.get("tylko_open_box") or konf.get("tylko_rynek_wtorny"):
@@ -305,7 +321,8 @@ def sprawdz_xkom(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.x-kom.pl/szukaj?q={query}&sort_by=price_asc"
     try:
-        soup = pobierz_html(page, url, 1500)
+        soup = pobierz_html(page, url, "x-kom", 2500)
+        if not soup: return
         for prod in soup.select('div[data-name="productCard"]')[:8]:
             tytul_el = prod.select_one("h3")
             cena_el = prod.select_one('[data-name="productPrice"]')
@@ -318,8 +335,8 @@ def sprawdz_xkom(page, konf):
                 if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf):
                     WYSŁANE_OFERTY.add(link)
                     wyslij_powiadomienie("x-kom", "SKLEP", konf["nazwa"], tytul, cena, link)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"   ⚠️ [x-kom] Błąd: {e}")
 
 def sprawdz_media_expert(page, konf):
     if konf.get("tylko_open_box") or konf.get("tylko_rynek_wtorny"):
@@ -327,7 +344,8 @@ def sprawdz_media_expert(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.mediaexpert.pl/search?query[querystring]={query}&sort=price_asc"
     try:
-        soup = pobierz_html(page, url, 1500)
+        soup = pobierz_html(page, url, "Media Expert", 2500)
+        if not soup: return
         for oferta in soup.select(".offer-box")[:8]:
             tytul_el = oferta.select_one("h2.name a")
             cena_el = oferta.select_one(".main-price .whole")
@@ -339,8 +357,8 @@ def sprawdz_media_expert(page, konf):
                 if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf):
                     WYSŁANE_OFERTY.add(link)
                     wyslij_powiadomienie("Media Expert", "SKLEP", konf["nazwa"], tytul, cena, link)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"   ⚠️ [Media Expert] Błąd: {e}")
 
 def sprawdz_euro_rtv(page, konf):
     if konf.get("tylko_rynek_wtorny"):
@@ -348,7 +366,8 @@ def sprawdz_euro_rtv(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.euro.com.pl/search.bhtml?keyword={query}"
     try:
-        soup = pobierz_html(page, url, 1500)
+        soup = pobierz_html(page, url, "RTV Euro AGD", 2500)
+        if not soup: return
         for oferta in soup.select(".box-medium")[:8]:
             tytul_el = oferta.select_one("h4 a")
             cena_el = oferta.select_one(".price-template__large--total")
@@ -363,8 +382,8 @@ def sprawdz_euro_rtv(page, konf):
                     WYSŁANE_OFERTY.add(link)
                     typ = "OUTLET" if jest_outlet else "SKLEP"
                     wyslij_powiadomienie("RTV Euro AGD", typ, konf["nazwa"], tytul, cena, link)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"   ⚠️ [RTV Euro AGD] Błąd: {e}")
 
 def sprawdz_media_markt(page, konf):
     if konf.get("tylko_rynek_wtorny"):
@@ -372,7 +391,8 @@ def sprawdz_media_markt(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://mediamarkt.pl/pl/search.html?query={query}&sort=currentprice+asc"
     try:
-        soup = pobierz_html(page, url, 1500)
+        soup = pobierz_html(page, url, "Media Markt", 2500)
+        if not soup: return
         for oferta in soup.select('[data-test="mms-product-card"]')[:8]:
             tytul_el = oferta.select_one('[data-test="product-title"]')
             cena_el = oferta.select_one('[data-test="mms-price"]')
@@ -388,8 +408,8 @@ def sprawdz_media_markt(page, konf):
                     WYSŁANE_OFERTY.add(link)
                     typ = "OUTLET" if jest_outlet else "SKLEP"
                     wyslij_powiadomienie("Media Markt", typ, konf["nazwa"], tytul, cena, link)
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"   ⚠️ [Media Markt] Błąd: {e}")
 
 # ==========================================
 # POJEDYNCZY CYKL SKANOWANIA
@@ -397,16 +417,21 @@ def sprawdz_media_markt(page, konf):
 
 def uruchom_skan():
     start = time.time()
-    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start szybkiego skanu...")
+    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start skanu...")
+    if not DISCORD_WEBHOOK_URL:
+        print("❌ KRYTYCZNE: Brak DISCORD_WEBHOOK_URL w zmiennych środowiskowych!")
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             viewport={"width": 1920, "height": 1080},
             locale="pl-PL"
         )
         page = context.new_page()
-        page.route("**/*.{png,jpg,jpeg,gif,webp,svg,css,woff,woff2}", lambda route: route.abort())
+        stealth_sync(page)
+        # Blokujemy tylko ciężkie obrazki/wideo, zostawiamy CSS i JS, żeby sklepy poprawnie renderowały oferty
+        page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2}", lambda route: route.abort())
 
         for konf in SZUKANE_PRODUKTY:
             print(f"🔎 Szukam: {konf['nazwa']} (max {konf['max_cena']} zł)...")
@@ -418,7 +443,7 @@ def uruchom_skan():
             sprawdz_media_expert(page, konf)
             sprawdz_euro_rtv(page, konf)
             sprawdz_media_markt(page, konf)
-            time.sleep(random.uniform(0.5, 1.2))
+            time.sleep(random.uniform(0.5, 1.0))
 
         browser.close()
 
