@@ -20,19 +20,25 @@ SZUKANE_PRODUKTY = [
     {
         "nazwa": "RTX 5060",
         "fraza": "rtx 5060",
+        "min_cena": 500,
         "max_cena": 1100,
+        "wymagaj": ["5060"],
         "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
     {
         "nazwa": "RTX 5060 Ti",
         "fraza": "rtx 5060 ti",
+        "min_cena": 700,
         "max_cena": 1450,
+        "wymagaj": ["5060"],
         "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
     {
         "nazwa": "RTX 5070",
         "fraza": "rtx 5070",
+        "min_cena": 1100,
         "max_cena": 2150,
+        "wymagaj": ["5070"],
         "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
 
@@ -40,13 +46,17 @@ SZUKANE_PRODUKTY = [
     {
         "nazwa": "RAM DDR5 16GB",
         "fraza": "ddr5 16gb",
+        "min_cena": 80,
         "max_cena": 450,
+        "wymagaj": ["ddr5"],
         "wyklucz": ["sodimm", "so-dimm", "laptop", "8gb", "8 gb", "4gb", "ddr4", "ddr3", "uszkodzon"]
     },
     {
         "nazwa": "RAM DDR5 32GB",
         "fraza": "ddr5 32gb",
+        "min_cena": 180,
         "max_cena": 850,
+        "wymagaj": ["ddr5"],
         "wyklucz": ["sodimm", "so-dimm", "laptop", "16gb", "8gb", "ddr4", "ddr3", "uszkodzon"]
     },
 
@@ -54,7 +64,9 @@ SZUKANE_PRODUKTY = [
     {
         "nazwa": "RAM DDR4 16GB (1 kość)",
         "fraza": "ddr4 16gb",
+        "min_cena": 45,
         "max_cena": 130,
+        "wymagaj": ["ddr4"],
         "wyklucz": [
             "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
             "2x8", "2x 8", "2 x 8", "kit", "dual", "8gb", "8 gb", "4gb",
@@ -64,7 +76,9 @@ SZUKANE_PRODUKTY = [
     {
         "nazwa": "RAM DDR4 32GB (2x16GB)",
         "fraza": "ddr4 2x16gb",
+        "min_cena": 90,
         "max_cena": 250,
+        "wymagaj": ["ddr4"],
         "wyklucz": [
             "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
             "1x32", "1x 32", "4x8", "4x 8", "single", "8gb", "8 gb",
@@ -76,41 +90,67 @@ SZUKANE_PRODUKTY = [
     {
         "nazwa": "ASUS ROG Flow X13",
         "fraza": "rog flow x13",
+        "min_cena": 1500,
         "max_cena": 3200,
-        "wyklucz": ["uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca", "x16", "z13"]
+        "wymagaj": ["flow", "x13"],
+        "wyklucz": [
+            "uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca",
+            "x16", "z13", "phone", "telefon", "pixel", "ally", "zephyrus", "strix"
+        ]
     },
     {
         "nazwa": "ASUS ROG Flow X16",
         "fraza": "rog flow x16",
+        "min_cena": 2000,
         "max_cena": 4500,
-        "wyklucz": ["uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca", "x13", "z13"]
+        "wymagaj": ["flow", "x16"],
+        "wyklucz": [
+            "uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca",
+            "x13", "z13", "phone", "telefon", "pixel", "ally", "zephyrus", "strix"
+        ]
     },
 
-    # --- MONITORY OLED ---
+    # --- MONITORY OLED (UŻYWKI DO 900 ZŁ, MIN 400 ZŁ) ---
     {
         "nazwa": "Monitor AOC Q27G41ZDF OLED",
         "fraza": "Q27G41ZDF",
-        "max_cena": 1250,
-        "wyklucz": ["uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "pudełko", "karton"]
+        "min_cena": 400,
+        "max_cena": 900,
+        "wymagaj": ["q27g41", "aoc"],
+        "wyklucz": [
+            "uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "stojak",
+            "pudełko", "karton", "lenovo", "legion", "samsung", "lg", "msi", "dell"
+        ]
     },
     {
         "nazwa": "Inne Monitory OLED 27 cali (QD-OLED / WOLED)",
         "fraza": "monitor oled 27",
-        "max_cena": 1650,
-        "wyklucz": ["uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "pudełko", "karton", "folia", "szkło"]
+        "min_cena": 400,
+        "max_cena": 900,
+        "wymagaj": ["oled"],
+        "wyklucz": [
+            "uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "stojak",
+            "pudełko", "karton", "folia", "szkło", "switch", "steam deck", "vita"
+        ]
     },
 
     # --- OSTRZA ONEBLADE 360 ---
     {
         "nazwa": "Ostrza Philips OneBlade 360",
-        "fraza": "oneblade 360",
+        "fraza": "oneblade 360 ostrza",
+        "min_cena": 15,
         "max_cena": 65,
-        "wyklucz": ["zamiennik", "zamienniki", "nieoryginalne", "etui", "pokrowiec", "nasadka", "grzebień", "ładowarka", "kabel", "maszynka", "golarka"]
+        "wymagaj": ["ostrza", "ostrze", "wkład", "wklady", "wkłady", "nożyk", "nozyki", "nożyki"],
+        "wyklucz": [
+            "zamiennik", "zamienniki", "nieoryginalne", "etui", "pokrowiec",
+            "nasadka", "grzebień", "ładowarka", "kabel", "maszynka", "golarka",
+            "trymer", "stojak", "uchwyt", "baza", "stacja"
+        ]
     }
 ]
 
 # ==========================================
-# OBSŁUGA PAMIĘCI (PLIK JSON - OPCJA B)
+# OBSŁUGA PAMIĘCI (SŁOWNIK {LINK: CENA})
 # ==========================================
 
 def wczytaj_pamiec():
@@ -118,14 +158,20 @@ def wczytaj_pamiec():
         try:
             with open(PLIK_PAMIECI, "r", encoding="utf-8") as f:
                 dane = json.load(f)
-                return set(dane) if isinstance(dane, list) else set()
+                if isinstance(dane, dict):
+                    return dane
+                # Kompatybilność wsteczna, jeśli wcześniej była lista linków
+                if isinstance(dane, list):
+                    return {link: 0 for link in dane}
         except Exception:
-            return set()
-    return set()
+            return {}
+    return {}
 
-def zapisz_pamiec(wyslane_set):
-    lista = list(wyslane_set)[-2500:]
-    zawartosc = lista if lista else "Nothing here, Go Along...."
+def zapisz_pamiec(wyslane_dict):
+    # Zachowujemy maksymalnie 2500 najnowszych wpisów
+    elementy = list(wyslane_dict.items())[-2500:]
+    slownik = dict(elementy)
+    zawartosc = slownik if slownik else "Nothing here, Go Along...."
     with open(PLIK_PAMIECI, "w", encoding="utf-8") as f:
         json.dump(zawartosc, f, indent=2, ensure_ascii=False)
 
@@ -135,13 +181,21 @@ WYSŁANE_OFERTY = wczytaj_pamiec()
 # FUNKCJE POMOCNICZE
 # ==========================================
 
-def wyslij_powiadomienie(zrodlo, typ_oferty, produkt_nazwa, tytul, cena, link):
+def wyslij_powiadomienie(zrodlo, typ_oferty, produkt_nazwa, tytul, cena, link, stara_cena=None):
+    if stara_cena and stara_cena > cena:
+        obnizka = stara_cena - cena
+        naglowek = f"📉 **OBNIŻKA CENY (-{obnizka} zł) ({typ_oferty})!** 📉"
+        linia_ceny = f"**Cena:** ~~{stara_cena} zł~~ ➡️ **{cena} zł**"
+    else:
+        naglowek = f"🚨 **ZNALEZIONO OKAZJĘ ({typ_oferty})!** 🚨"
+        linia_ceny = f"**Cena:** {cena} zł"
+
     wiadomosc = (
-        f"🚨 **ZNALEZIONO OKAZJĘ ({typ_oferty})!** 🚨\n"
+        f"{naglowek}\n"
         f"**Kategoria:** {produkt_nazwa}\n"
         f"**Źródło:** {zrodlo}\n"
         f"**Oferta:** {tytul}\n"
-        f"**Cena:** {cena} zł\n"
+        f"{linia_ceny}\n"
         f"🔗 [Przejdź do oferty]({link})"
     )
     print(f"✅ TRAFIENIE: [{zrodlo}] {tytul} - {cena} zł")
@@ -156,6 +210,21 @@ def wyslij_powiadomienie(zrodlo, typ_oferty, produkt_nazwa, tytul, cena, link):
     else:
         print("   ⚠️ UWAGA: Brak DISCORD_WEBHOOK_URL!")
 
+def przetworz_oferte(zrodlo, typ_oferty, konf, tytul, cena, link):
+    if not link or not czy_pasuje(tytul, cena, konf):
+        return
+
+    # 1. Oferta zupełnie nowa
+    if link not in WYSŁANE_OFERTY:
+        WYSŁANE_OFERTY[link] = cena
+        wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, link)
+    # 2. Oferta była już wysłana, ale jej cena spadła!
+    else:
+        poprzednia_cena = WYSŁANE_OFERTY[link]
+        if isinstance(poprzednia_cena, (int, float)) and poprzednia_cena > 0 and cena < poprzednia_cena:
+            WYSŁANE_OFERTY[link] = cena
+            wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, link, stara_cena=poprzednia_cena)
+
 def wyczysc_cene(tekst_ceny):
     if not tekst_ceny:
         return None
@@ -165,10 +234,17 @@ def wyczysc_cene(tekst_ceny):
     return int(cyfry) if cyfry else None
 
 def czy_pasuje(tytul, cena, konfiguracja):
-    if cena is None or cena > konfiguracja["max_cena"] or cena < 15:
+    min_c = konfiguracja.get("min_cena", 15)
+    max_c = konfiguracja["max_cena"]
+    
+    if cena is None or cena > max_c or cena < min_c:
         return False
     
     tytul_lower = tytul.lower()
+
+    wymagane = konfiguracja.get("wymagaj", [])
+    if wymagane and not any(w.lower() in tytul_lower for w in wymagane):
+        return False
 
     if konfiguracja["nazwa"] == "RTX 5060" and "ti" in tytul_lower.split():
         return False
@@ -179,17 +255,14 @@ def czy_pasuje(tytul, cena, konfiguracja):
         if "32gb" not in tytul_lower.replace(" ", "") and "2x16" not in tytul_lower.replace(" ", ""):
             return False
 
-    if "ASUS ROG Flow" in konfiguracja["nazwa"] and cena < 1200:
-        return False
-
     for slowo in konfiguracja["wyklucz"]:
         if slowo.lower() in tytul_lower:
             return False
 
     return True
 
-def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=2500):
-    resp = page.goto(url, wait_until="domcontentloaded", timeout=20000)
+def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=900):
+    resp = page.goto(url, wait_until="domcontentloaded", timeout=15000)
     page.wait_for_timeout(czekaj_ms)
     status = resp.status if resp else "brak"
     tytul_strony = page.title()
@@ -206,12 +279,12 @@ def sprawdz_olx(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.olx.pl/oferty/q-{query}/?search%5Border%5D=created_at:desc"
     try:
-        soup = pobierz_html(page, url, "OLX", 2500)
+        soup = pobierz_html(page, url, "OLX", 900)
         if not soup:
             return
         oferty = soup.select('[data-cy="l-card"]')
-        print(f"   [OLX] Znaleziono {len(oferty)} ogłoszeń na stronie.")
-        for oferta in oferty[:12]:
+        print(f"   [OLX] Przeglądam {min(len(oferty), 25)} z {len(oferty)} ogłoszeń.")
+        for oferta in oferty[:25]:
             tytul_el = oferta.select_one("h6") or oferta.select_one("h4")
             cena_el = oferta.select_one('[data-testid="ad-price"]')
             link_el = oferta.select_one("a")
@@ -220,9 +293,7 @@ def sprawdz_olx(page, konf):
                 cena = wyczysc_cene(cena_el.get_text())
                 href = link_el.get("href").split("#")[0]
                 link = href if href.startswith("http") else f"https://www.olx.pl{href}"
-                if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf):
-                    WYSŁANE_OFERTY.add(link)
-                    wyslij_powiadomienie("OLX", "OGŁOSZENIE", konf["nazwa"], tytul, cena, link)
+                przetworz_oferte("OLX", "OGŁOSZENIE", konf, tytul, cena, link)
     except Exception as e:
         print(f"   ⚠️ [OLX] Błąd: {e}")
 
@@ -230,12 +301,12 @@ def sprawdz_pepper(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://www.pepper.pl/search?q={query}&sortBy=new"
     try:
-        soup = pobierz_html(page, url, "Pepper.pl", 2500)
+        soup = pobierz_html(page, url, "Pepper.pl", 900)
         if not soup:
             return
         okazje = soup.select("article.thread")
-        print(f"   [Pepper.pl] Znaleziono {len(okazje)} okazji na stronie.")
-        for okazja in okazje[:10]:
+        print(f"   [Pepper.pl] Przeglądam {min(len(okazje), 20)} z {len(okazje)} okazji.")
+        for okazja in okazje[:20]:
             tekst_karty = okazja.get_text(" ", strip=True).lower()
             if "wygasła" in tekst_karty or "zakończona" in tekst_karty:
                 continue
@@ -247,9 +318,7 @@ def sprawdz_pepper(page, konf):
                 cena = wyczysc_cene(cena_el.get_text())
                 href = tytul_el.get("href")
                 link = href if href.startswith("http") else f"https://www.pepper.pl{href}"
-                if link not in WYSŁANE_OFERTY and czy_pasuje(tytul, cena, konf):
-                    WYSŁANE_OFERTY.add(link)
-                    wyslij_powiadomienie("Pepper.pl", "PROMOCJA / SKLEP", konf["nazwa"], tytul, cena, link)
+                przetworz_oferte("Pepper.pl", "PROMOCJA / SKLEP", konf, tytul, cena, link)
     except Exception as e:
         print(f"   ⚠️ [Pepper.pl] Błąd: {e}")
 
@@ -257,13 +326,12 @@ def sprawdz_dealsy(page, konf):
     query = urllib.parse.quote(konf["fraza"])
     url = f"https://dealsy.pl/?s={query}"
     try:
-        soup = pobierz_html(page, url, "Dealsy.pl", 2500)
+        soup = pobierz_html(page, url, "Dealsy.pl", 900)
         if not soup:
             return
-        # Dealsy oparte jest o WordPress (wpisy/okazje w tagach article lub .post)
         wpisy = soup.select("article, .post, .deal-item")
-        print(f"   [Dealsy.pl] Znaleziono {len(wpisy)} wpisów na stronie.")
-        for wpis in wpisy[:10]:
+        print(f"   [Dealsy.pl] Przeglądam {min(len(wpisy), 15)} z {len(wpisy)} wpisów.")
+        for wpis in wpisy[:15]:
             tekst_calosci = wpis.get_text(" ", strip=True)
             if "wygasł" in tekst_calosci.lower() or "nieaktualn" in tekst_calosci.lower():
                 continue
@@ -274,11 +342,9 @@ def sprawdz_dealsy(page, konf):
 
             tytul = tytul_el.get_text(strip=True)
             link = tytul_el.get("href")
-            if not link or link in WYSŁANE_OFERTY:
+            if not link:
                 continue
 
-            # Na Dealsy cena bardzo często znajduje się bezpośrednio w tytule wpisu (np. "... za 1199 zł")
-            # lub w dedykowanym elemencie z klasą zawierającą 'price'
             cena = None
             cena_el = wpis.select_one('[class*="price"], .cena, .deal-price')
             if cena_el:
@@ -288,9 +354,7 @@ def sprawdz_dealsy(page, konf):
                 if dopasowanie_ceny:
                     cena = wyczysc_cene(dopasowanie_ceny.group(1))
 
-            if czy_pasuje(tytul, cena, konf):
-                WYSŁANE_OFERTY.add(link)
-                wyslij_powiadomienie("Dealsy.pl", "OKAZJA / ALERT", konf["nazwa"], tytul, cena, link)
+            przetworz_oferte("Dealsy.pl", "OKAZJA / ALERT", konf, tytul, cena, link)
     except Exception as e:
         print(f"   ⚠️ [Dealsy.pl] Błąd: {e}")
 
@@ -300,7 +364,7 @@ def sprawdz_dealsy(page, konf):
 
 def uruchom_skan():
     start = time.time()
-    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start skanu (OLX + Pepper.pl + Dealsy.pl)...")
+    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start szybkiego skanu (OLX + Pepper.pl + Dealsy.pl)...")
     if not DISCORD_WEBHOOK_URL:
         print("❌ KRYTYCZNE: Brak DISCORD_WEBHOOK_URL w zmiennych środowiskowych!")
 
@@ -313,16 +377,16 @@ def uruchom_skan():
         )
         page = context.new_page()
         page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
-        page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2}", lambda route: route.abort())
+        page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2,css}", lambda route: route.abort())
 
         for konf in SZUKANE_PRODUKTY:
-            print(f"🔎 Szukam: {konf['nazwa']} (max {konf['max_cena']} zł)...")
+            print(f"🔎 Szukam: {konf['nazwa']} ({konf.get('min_cena', 15)} - {konf['max_cena']} zł)...")
             sprawdz_olx(page, konf)
-            time.sleep(random.uniform(2.0, 3.5))
+            time.sleep(random.uniform(0.9, 1.5))
             sprawdz_pepper(page, konf)
-            time.sleep(random.uniform(1.0, 2.0))
+            time.sleep(random.uniform(0.3, 0.7))
             sprawdz_dealsy(page, konf)
-            time.sleep(random.uniform(1.0, 2.0))
+            time.sleep(random.uniform(0.3, 0.7))
 
         browser.close()
 
