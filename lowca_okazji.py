@@ -4,6 +4,7 @@ import time
 import random
 import re
 import urllib.parse
+import xml.etree.ElementTree as ET
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
@@ -13,6 +14,7 @@ from playwright.sync_api import sync_playwright
 # ==========================================
 
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
+TURA_SKANU = os.environ.get("TURA_SKANU", "1")
 PLIK_PAMIECI = "wyslane_oferty.json"
 
 SZUKANE_PRODUKTY = [
@@ -186,10 +188,10 @@ WYSLANE_W_TEJ_SESJI = set()
 def wyslij_powiadomienie(zrodlo, typ_oferty, produkt_nazwa, tytul, cena, link, stara_cena=None):
     if stara_cena and stara_cena > cena:
         obnizka = stara_cena - cena
-        naglowek = f"📉 **OBNIŻKA CENY (-{obnizka} zł) ({typ_oferty})!** 📉"
+        naglowek = f"@everyone 📉 **OBNIŻKA CENY (-{obnizka} zł) ({typ_oferty})!** 📉"
         linia_ceny = f"**Cena:** ~~{stara_cena} zł~~ ➡️ **{cena} zł**"
     else:
-        naglowek = f"🚨 **ZNALEZIONO OKAZJĘ ({typ_oferty})!** 🚨"
+        naglowek = f"@everyone 🚨 **ZNALEZIONO OKAZJĘ ({typ_oferty})!** 🚨"
         linia_ceny = f"**Cena:** {cena} zł"
 
     wiadomosc = (
@@ -204,7 +206,11 @@ def wyslij_powiadomienie(zrodlo, typ_oferty, produkt_nazwa, tytul, cena, link, s
 
     if DISCORD_WEBHOOK_URL:
         try:
-            r = requests.post(DISCORD_WEBHOOK_URL, json={"content": wiadomosc}, timeout=10)
+            payload = {
+                "content": wiadomosc,
+                "allowed_mentions": {"parse": ["everyone"]}
+            }
+            r = requests.post(DISCORD_WEBHOOK_URL, json=payload, timeout=10)
             if r.status_code not in (200, 204):
                 print(f"   [Błąd Discord HTTP {r.status_code}]: {r.text}")
         except Exception as e:
@@ -271,10 +277,8 @@ def czy_pasuje(tytul, cena, konfiguracja):
 
     return True
 
-def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=1400, przewin=False):
+def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=1400):
     resp = page.goto(url, wait_until="load", timeout=20000)
-    if przewin:
-        page.mouse.wheel(0, 2500)
     page.wait_for_timeout(czekaj_ms)
     status = resp.status if resp else "brak"
     tytul_strony = page.title()
@@ -284,7 +288,7 @@ def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=1400, przewin=False):
     return BeautifulSoup(page.content(), "html.parser")
 
 # ==========================================
-# SKANERY (OLX + PEPPER.PL + DEALSY.PL)
+# SKANERY (OLX + PEPPER.PL + DEALSY.PL RSS)
 # ==========================================
 
 def sprawdz_olx(page, fraza):
@@ -339,30 +343,39 @@ def sprawdz_pepper(page, konf):
     except Exception as e:
         print(f"   ⚠️ [Pepper.pl] Błąd: {e}")
 
-def sprawdz_dealsy_glowna(page):
-    url = "https://dealsy.pl/"
+def sprawdz_dealsy_rss():
+    # Pobieramy kanał RSS Dealsy.pl (działa bez blokad i bez renderowania strony)
+    url = "https://dealsy.pl/feed/"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    }
     try:
-        soup = pobierz_html(page, url, "Dealsy.pl", 2000, przewin=True)
-        if not soup:
+        resp = requests.get(url, headers=headers, timeout=10)
+        if resp.status_code != 200:
+            print(f"   ⛔ [Dealsy.pl RSS] HTTP {resp.status_code}")
             return
-        linki = soup.select("a[href]")
-        sprawdzone_urle = set()
-        znalezione_wpisy = 0
-        for a in linki:
-            href = a.get("href", "")
-            tytul = a.get_text(" ", strip=True)
-            if "dealsy.pl/" not in href or len(tytul) < 18 or href in sprawdzone_urle:
+        root = ET.fromstring(resp.content)
+        items = root.findall(".//item")
+        print(f"   [Dealsy.pl RSS] Pobrano {len(items)} najnowszych wpisów.")
+        for item in items[:30]:
+            tytul_el = item.find("title")
+            link_el = item.find("link")
+            desc_el = item.find("description")
+            if tytul_el is None or link_el is None:
                 continue
-            sprawdzone_urle.add(href)
-            znalezione_wpisy += 1
-            if "wygasł" in tytul.lower():
+            tytul = (tytul_el.text or "").strip()
+            link = (link_el.text or "").strip()
+            opis = (desc_el.text or "") if desc_el is not None else ""
+            pelny_tekst = f"{tytul} {opis}"
+
+            if "wygasł" in pelny_tekst.lower():
                 continue
-            dopasowanie_ceny = re.search(r"(\d[\d\s]{1,6})\s*zł", tytul, re.IGNORECASE)
+
+            dopasowanie_ceny = re.search(r"(\d[\d\s]{1,6})\s*zł", pelny_tekst, re.IGNORECASE)
             cena = wyczysc_cene(dopasowanie_ceny.group(1)) if dopasowanie_ceny else None
-            dopasuj_i_wyslij("Dealsy.pl", "OKAZJA / ALERT", tytul, cena, href)
-        print(f"   [Dealsy.pl] Przejrzano {znalezione_wpisy} wpisów ze strony głównej.")
+            dopasuj_i_wyslij("Dealsy.pl", "OKAZJA / ALERT", tytul, cena, link)
     except Exception as e:
-        print(f"   ⚠️ [Dealsy.pl] Błąd: {e}")
+        print(f"   ⚠️ [Dealsy.pl RSS] Błąd: {e}")
 
 # ==========================================
 # POJEDYNCZY CYKL SKANOWANIA
@@ -370,7 +383,7 @@ def sprawdz_dealsy_glowna(page):
 
 def uruchom_skan():
     start = time.time()
-    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start skanu (OLX Tura 1 -> Pepper + Dealsy -> OLX Tura 2)...")
+    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start skanu (TURA {TURA_SKANU})...")
     if not DISCORD_WEBHOOK_URL:
         print("❌ KRYTYCZNE: Brak DISCORD_WEBHOOK_URL w zmiennych środowiskowych!")
 
@@ -385,30 +398,30 @@ def uruchom_skan():
         page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2}", lambda route: route.abort())
 
-        # 1. Pierwsze 4 zapytania OLX (przed limitem IP CloudFronta)
-        for fraza in ZAPYTANIA_OLX_TUR_1:
-            if not sprawdz_olx(page, fraza):
-                break
-            time.sleep(random.uniform(3.0, 4.0))
+        if TURA_SKANU == "1":
+            # Tura 1: 4 zapytania OLX (GPU + RAM) + cały Pepper.pl + Dealsy.pl RSS
+            for fraza in ZAPYTANIA_OLX_TUR_1:
+                if not sprawdz_olx(page, fraza):
+                    break
+                time.sleep(random.uniform(2.5, 3.5))
 
-        # 2. W międzyczasie skanujemy Pepper.pl i Dealsy.pl (~30 sekund przerwy dla IP na OLX)
-        for konf in SZUKANE_PRODUKTY:
-            sprawdz_pepper(page, konf)
-        sprawdz_dealsy_glowna(page)
+            for konf in SZUKANE_PRODUKTY:
+                sprawdz_pepper(page, konf)
 
-        # 3. Pozostałe 3 zapytania OLX po naturalnym ochłodzeniu limitu IP
-        print("   🔄 Wznawiam drugą turę OLX (laptopy, monitory, ostrza)...")
-        for fraza in ZAPYTANIA_OLX_TUR_2:
-            if not sprawdz_olx(page, fraza):
-                break
-            time.sleep(random.uniform(3.0, 4.0))
+            sprawdz_dealsy_rss()
+        else:
+            # Tura 2 (nowy kontener z czystym IP): pozostałe 3 zapytania OLX (Laptopy, Monitory, Ostrza)
+            for fraza in ZAPYTANIA_OLX_TUR_2:
+                if not sprawdz_olx(page, fraza):
+                    break
+                time.sleep(random.uniform(2.5, 3.5))
 
         context.close()
         browser.close()
 
     zapisz_pamiec(WYSŁANE_OFERTY)
     czas = round(time.time() - start, 1)
-    print(f"✅ Skan zakończony w {czas}s, pamięć zapisana.")
+    print(f"✅ Tura {TURA_SKANU} zakończona w {czas}s, pamięć zapisana.")
 
 if __name__ == "__main__":
     uruchom_skan()
