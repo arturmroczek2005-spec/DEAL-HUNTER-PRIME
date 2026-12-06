@@ -7,7 +7,6 @@ import urllib.parse
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
-page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
 
 # ==========================================
 # KONFIGURACJA UŻYTKOWNIKA
@@ -24,7 +23,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1100,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzona", "uszkodzony", "karton", "komputer", "pc", "laptop", "blok wodny"]
+        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
     {
         "nazwa": "RTX 5060 Ti",
@@ -32,7 +31,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1450,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "blok wodny"]
+        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
     {
         "nazwa": "RTX 5070",
@@ -40,7 +39,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 2150,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzona", "uszkodzony", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
+        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
 
     # --- PAMIĘĆ RAM DDR5 (MIN. 16 GB) ---
@@ -81,7 +80,8 @@ SZUKANE_PRODUKTY = [
         "tylko_open_box": False,
         "tylko_rynek_wtorny": True,
         "wyklucz": [
-            "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer","4x8", "4x 8","8gb", "8 gb",
+            "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
+            "1x32", "1x 32", "4x8", "4x 8", "single", "8gb", "8 gb",
             "ddr5", "ddr3", "uszkodzon"
         ]
     },
@@ -111,7 +111,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1250,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzony", "wypalony", "uchwyt", "pudełko", "karton"]
+        "wyklucz": ["uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "pudełko", "karton"]
     },
     {
         "nazwa": "Inne Monitory OLED 27 cali (QD-OLED / WOLED)",
@@ -119,17 +119,17 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1650,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzony", "wypalony", "karton", "folia", "szkło"]
+        "wyklucz": ["uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "pudełko", "karton", "folia", "szkło"]
     },
 
     # --- OSTRZA ONEBLADE 360 ---
     {
         "nazwa": "Ostrza Philips OneBlade 360",
         "fraza": "philips oneblade 360 ostrza",
-        "max_cena": 999,
+        "max_cena": 9999,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["nieoryginalne", "etui", "pokrowiec", "nasadka", "ładowarka", "kabel"]
+        "wyklucz": ["zamiennik", "zamienniki", "nieoryginalne", "etui", "pokrowiec", "nasadka", "grzebień", "ładowarka", "kabel"]
     }
 ]
 
@@ -237,8 +237,7 @@ def sprawdz_xkom_outlet_allegro(page, konf):
     try:
         soup = pobierz_html(page, url, "x-kom Outlet", 2500)
         if not soup: return
-        oferty = soup.select("article")
-        for oferta in oferty[:8]:
+        for oferta in soup.select("article")[:8]:
             tytul_el = oferta.select_one("h2 a")
             cena_el = oferta.select_one('[aria-label*="zł aktualna cena"], [aria-label*="zł cena"]')
             if tytul_el and cena_el:
@@ -278,8 +277,7 @@ def sprawdz_allegro(page, konf):
     try:
         soup = pobierz_html(page, url, "Allegro", 2500)
         if not soup: return
-        oferty = soup.select("article")
-        for oferta in oferty[:10]:
+        for oferta in soup.select("article")[:10]:
             tytul_el = oferta.select_one("h2 a")
             cena_el = oferta.select_one('[aria-label*="zł aktualna cena"], [aria-label*="zł cena"]')
             if tytul_el and cena_el:
@@ -299,8 +297,7 @@ def sprawdz_olx(page, konf):
     try:
         soup = pobierz_html(page, url, "OLX", 2000)
         if not soup: return
-        oferty = soup.select('[data-cy="l-card"]')
-        for oferta in oferty[:10]:
+        for oferta in soup.select('[data-cy="l-card"]')[:10]:
             tytul_el = oferta.select_one("h6")
             cena_el = oferta.select_one('[data-testid="ad-price"]')
             link_el = oferta.select_one("a")
@@ -429,8 +426,7 @@ def uruchom_skan():
             locale="pl-PL"
         )
         page = context.new_page()
-        stealth_sync(page)
-        # Blokujemy tylko ciężkie obrazki/wideo, zostawiamy CSS i JS, żeby sklepy poprawnie renderowały oferty
+        page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2}", lambda route: route.abort())
 
         for konf in SZUKANE_PRODUKTY:
