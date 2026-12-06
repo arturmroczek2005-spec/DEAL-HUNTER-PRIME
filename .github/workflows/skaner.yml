@@ -1,0 +1,41 @@
+name: Łowca Okazji
+
+on:
+  schedule:
+    # Runs every 2 hours (fits comfortably inside GitHub's free monthly limit for private repos)
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  szukaj-okazji:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobierz kod z repozytorium
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Zainstaluj biblioteki i przeglądarkę Chromium
+        run: |
+          pip install playwright beautifulsoup4 requests
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Uruchom skaner sklepów
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python lowca_okazji.py
+
+      - name: Zapisz pamięć wysłanych ofert (JSON)
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add wyslane_oferty.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja wysłanych ofert" && git push)
