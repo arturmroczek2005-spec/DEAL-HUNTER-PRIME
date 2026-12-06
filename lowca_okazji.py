@@ -24,7 +24,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 1100,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzona", "uszkodzony",, "karton", "komputer", "pc", "laptop", "blok wodny"]
+        "wyklucz": ["uszkodzona", "uszkodzony", "karton", "komputer", "pc", "laptop", "blok wodny"]
     },
     {
         "nazwa": "RTX 5060 Ti",
@@ -40,7 +40,7 @@ SZUKANE_PRODUKTY = [
         "max_cena": 2150,
         "tylko_open_box": False,
         "tylko_rynek_wtorny": False,
-        "wyklucz": ["uszkodzona", "uszkodzony",, "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
+        "wyklucz": ["uszkodzona", "uszkodzony", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
     },
 
     # --- PAMIĘĆ RAM DDR5 (MIN. 16 GB) ---
