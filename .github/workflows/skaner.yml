@@ -1,4 +1,4 @@
-name: Łowca Okazji
+name: Lowca Okazji
 
 on:
   schedule:
@@ -20,19 +20,19 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Zainstaluj biblioteki i przeglądarkę Chromium
+      - name: Zainstaluj biblioteki i przegladarke Chromium
         run: |
           pip install playwright beautifulsoup4 requests
           playwright install chromium
           playwright install-deps chromium
 
-      - name: Uruchom skaner (Tura 1: GPU + RAM + Pepper + Dealsy)
+      - name: Uruchom skaner (Tura 1)
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TURA_SKANU: "1"
         run: python lowca_okazji.py
 
-      - name: Zapisz pamięć po turze 1
+      - name: Zapisz pamiec po turze 1
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
@@ -51,19 +51,19 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Zainstaluj biblioteki i przeglądarkę Chromium
+      - name: Zainstaluj biblioteki i przegladarke Chromium
         run: |
           pip install playwright beautifulsoup4 requests
           playwright install chromium
           playwright install-deps chromium
 
-      - name: Uruchom skaner (Tura 2: Laptopy + Monitory OLED + Ostrza)
+      - name: Uruchom skaner (Tura 2)
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TURA_SKANU: "2"
         run: python lowca_okazji.py
 
-      - name: Zapisz pamięć po turze 2
+      - name: Zapisz pamiec po turze 2
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
