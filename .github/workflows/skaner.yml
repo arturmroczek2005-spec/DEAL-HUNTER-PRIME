@@ -39,3 +39,8 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git add wyslane_oferty.json
           git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja wysłanych ofert" && git push)
+      - name: Zainstaluj biblioteki i przeglądarkę Chromium
+        run: |
+          pip install playwright playwright-stealth beautifulsoup4 requests
+          playwright install chromium
+          playwright install-deps chromium
