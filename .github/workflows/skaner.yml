@@ -23,7 +23,7 @@ jobs:
 
       - name: Zainstaluj biblioteki i przeglądarkę Chromium
         run: |
-          pip install playwright playwright-stealth beautifulsoup4 requests
+          pip install playwright beautifulsoup4 requests
           playwright install chromium
           playwright install-deps chromium
 
