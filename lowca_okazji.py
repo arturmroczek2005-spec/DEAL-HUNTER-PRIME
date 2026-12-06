@@ -92,7 +92,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "rog flow x13",
         "min_cena": 1500,
         "max_cena": 3200,
-        "wymagaj": ["flow", "x13"],
+        "wymagaj": ["flow x13", "rog flow"],
         "wyklucz": [
             "uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca",
             "x16", "z13", "phone", "telefon", "pixel", "ally", "zephyrus", "strix"
@@ -103,7 +103,7 @@ SZUKANE_PRODUKTY = [
         "fraza": "rog flow x16",
         "min_cena": 2000,
         "max_cena": 4500,
-        "wymagaj": ["flow", "x16"],
+        "wymagaj": ["flow x16", "rog flow"],
         "wyklucz": [
             "uszkodzony", "uszkodzona", "na części", "płyta główna", "matryca",
             "x13", "z13", "phone", "telefon", "pixel", "ally", "zephyrus", "strix"
@@ -149,16 +149,8 @@ SZUKANE_PRODUKTY = [
     }
 ]
 
-# Unikalne zapytania na OLX (łączy bliźniacze frazy, żeby nie robić zbędnych requestów)
-ZAPYTANIA_OLX = [
-    "rtx 5060",
-    "rtx 5070",
-    "ddr5",
-    "ddr4 16gb",
-    "rog flow",
-    "monitor oled 27",
-    "oneblade 360 ostrza"
-]
+ZAPYTANIA_OLX_TUR_1 = ["rtx 5060", "rtx 5070", "ddr5", "ddr4 16gb"]
+ZAPYTANIA_OLX_TUR_2 = ["rog flow", "monitor oled 27", "oneblade 360 ostrza"]
 
 # ==========================================
 # OBSŁUGA PAMIĘCI (SŁOWNIK {LINK: CENA})
@@ -185,7 +177,7 @@ def zapisz_pamiec(wyslane_dict):
         json.dump(zawartosc, f, indent=2, ensure_ascii=False)
 
 WYSŁANE_OFERTY = wczytaj_pamiec()
-WYSLANE_W_TEJ_SESJI = set()  # Chroni przed dublami tego samego ogłoszenia wyróżnionego i zwykłego
+WYSLANE_W_TEJ_SESJI = set()
 
 # ==========================================
 # FUNKCJE POMOCNICZE
@@ -229,7 +221,6 @@ def dopasuj_i_wyslij(zrodlo, typ_oferty, tytul, cena, link):
     if klucz_sesji in WYSLANE_W_TEJ_SESJI:
         return
 
-    # Sprawdzamy ofertę przeciwko wszystkim regułom z SZUKANE_PRODUKTY
     for konf in SZUKANE_PRODUKTY:
         if czy_pasuje(tytul, cena, konf):
             if czysty_link not in WYSŁANE_OFERTY:
@@ -280,8 +271,10 @@ def czy_pasuje(tytul, cena, konfiguracja):
 
     return True
 
-def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=1400):
+def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=1400, przewin=False):
     resp = page.goto(url, wait_until="load", timeout=20000)
+    if przewin:
+        page.mouse.wheel(0, 2500)
     page.wait_for_timeout(czekaj_ms)
     status = resp.status if resp else "brak"
     tytul_strony = page.title()
@@ -325,6 +318,9 @@ def sprawdz_pepper(page, konf):
         soup = pobierz_html(page, url, "Pepper.pl", 1500)
         if not soup:
             return
+        if "nie znaleziono" in soup.get_text().lower() or "brak wyników" in soup.get_text().lower():
+            print(f"   [Pepper.pl: {konf['nazwa']}] 0 wyników wyszukiwania.")
+            return
         okazje = soup.select("article.thread")
         print(f"   [Pepper.pl: {konf['nazwa']}] Przeglądam {min(len(okazje), 20)} z {len(okazje)} okazji.")
         for okazja in okazje[:20]:
@@ -344,39 +340,27 @@ def sprawdz_pepper(page, konf):
         print(f"   ⚠️ [Pepper.pl] Błąd: {e}")
 
 def sprawdz_dealsy_glowna(page):
-    # Skanujemy raz stronę główną Dealsy.pl (30 najnowszych wpisów) zamiast 12 pustych wyszukiwań
     url = "https://dealsy.pl/"
     try:
-        soup = pobierz_html(page, url, "Dealsy.pl", 1500)
+        soup = pobierz_html(page, url, "Dealsy.pl", 2000, przewin=True)
         if not soup:
             return
-        wpisy = soup.select("article, .post, .deal-item, a[href*='dealsy.pl/']")
-        print(f"   [Dealsy.pl] Przeglądam {min(len(wpisy), 40)} najnowszych wpisów ze strony głównej.")
-        for wpis in wpisy[:40]:
-            tekst_calosci = wpis.get_text(" ", strip=True)
-            if len(tekst_calosci) < 10 or "wygasł" in tekst_calosci.lower():
+        linki = soup.select("a[href]")
+        sprawdzone_urle = set()
+        znalezione_wpisy = 0
+        for a in linki:
+            href = a.get("href", "")
+            tytul = a.get_text(" ", strip=True)
+            if "dealsy.pl/" not in href or len(tytul) < 18 or href in sprawdzone_urle:
                 continue
-
-            tytul_el = wpis.select_one("h2 a, h3 a, .entry-title a") if wpis.name != "a" else wpis
-            if not tytul_el:
+            sprawdzone_urle.add(href)
+            znalezione_wpisy += 1
+            if "wygasł" in tytul.lower():
                 continue
-
-            tytul = tytul_el.get_text(strip=True)
-            link = tytul_el.get("href")
-            if not link:
-                continue
-
-            cena = None
-            if wpis.name != "a":
-                cena_el = wpis.select_one('[class*="price"], .cena, .deal-price')
-                if cena_el:
-                    cena = wyczysc_cene(cena_el.get_text())
-            if cena is None:
-                dopasowanie_ceny = re.search(r"(\d[\d\s]{1,6})\s*zł", tekst_calosci, re.IGNORECASE)
-                if dopasowanie_ceny:
-                    cena = wyczysc_cene(dopasowanie_ceny.group(1))
-
-            dopasuj_i_wyslij("Dealsy.pl", "OKAZJA / ALERT", tytul, cena, link)
+            dopasowanie_ceny = re.search(r"(\d[\d\s]{1,6})\s*zł", tytul, re.IGNORECASE)
+            cena = wyczysc_cene(dopasowanie_ceny.group(1)) if dopasowanie_ceny else None
+            dopasuj_i_wyslij("Dealsy.pl", "OKAZJA / ALERT", tytul, cena, href)
+        print(f"   [Dealsy.pl] Przejrzano {znalezione_wpisy} wpisów ze strony głównej.")
     except Exception as e:
         print(f"   ⚠️ [Dealsy.pl] Błąd: {e}")
 
@@ -384,47 +368,40 @@ def sprawdz_dealsy_glowna(page):
 # POJEDYNCZY CYKL SKANOWANIA
 # ==========================================
 
-def utworz_kontekst(browser):
-    context = browser.new_context(
-        user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        viewport={"width": 1920, "height": 1080},
-        locale="pl-PL"
-    )
-    page = context.new_page()
-    page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
-    page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2}", lambda route: route.abort())
-    return context, page
-
 def uruchom_skan():
     start = time.time()
-    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start skanu (OLX + Pepper.pl + Dealsy.pl)...")
+    print(f"🚀 [{time.strftime('%Y-%m-%d %H:%M:%S')}] Start skanu (OLX Tura 1 -> Pepper + Dealsy -> OLX Tura 2)...")
     if not DISCORD_WEBHOOK_URL:
         print("❌ KRYTYCZNE: Brak DISCORD_WEBHOOK_URL w zmiennych środowiskowych!")
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context, page = utworz_kontekst(browser)
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            viewport={"width": 1920, "height": 1080},
+            locale="pl-PL"
+        )
+        page = context.new_page()
+        page.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
+        page.route("**/*.{png,jpg,jpeg,gif,webp,svg,mp4,woff,woff2}", lambda route: route.abort())
 
-        # 1. Skan OLX (7 zgrupowanych zapytań + reset ciasteczek po 4. zapytaniu przeciwko limitowi CloudFront)
-        for idx, fraza in enumerate(ZAPYTANIA_OLX):
-            if idx == 4:
-                print("   🔄 Odświeżam sesję przeglądarki dla drugiej połowy OLX...")
-                context.close()
-                time.sleep(4.0)
-                context, page = utworz_kontekst(browser)
-
-            udany = sprawdz_olx(page, fraza)
-            if not udany:
-                print("   ⏸️ OLX zablokował sesję — kończę OLX i przechodzę do Pepper.pl.")
+        # 1. Pierwsze 4 zapytania OLX (przed limitem IP CloudFronta)
+        for fraza in ZAPYTANIA_OLX_TUR_1:
+            if not sprawdz_olx(page, fraza):
                 break
-            time.sleep(random.uniform(3.0, 4.5))
+            time.sleep(random.uniform(3.0, 4.0))
 
-        # 2. Skan Pepper.pl (wszystkie 12 kategorii)
+        # 2. W międzyczasie skanujemy Pepper.pl i Dealsy.pl (~30 sekund przerwy dla IP na OLX)
         for konf in SZUKANE_PRODUKTY:
             sprawdz_pepper(page, konf)
-
-        # 3. Skan strony głównej Dealsy.pl
         sprawdz_dealsy_glowna(page)
+
+        # 3. Pozostałe 3 zapytania OLX po naturalnym ochłodzeniu limitu IP
+        print("   🔄 Wznawiam drugą turę OLX (laptopy, monitory, ostrza)...")
+        for fraza in ZAPYTANIA_OLX_TUR_2:
+            if not sprawdz_olx(page, fraza):
+                break
+            time.sleep(random.uniform(3.0, 4.0))
 
         context.close()
         browser.close()
