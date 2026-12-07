@@ -2,7 +2,7 @@ name: Lowca Okazji
 
 on:
   schedule:
-    - cron: '0 */2 * * *'
+    - cron: '23 */2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -13,18 +13,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pobierz kod z repozytorium
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Skonfiguruj Pythona
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+          cache: 'pip'
 
-      - name: Zainstaluj biblioteki i przegladarke Chromium
-        run: |
-          pip install playwright beautifulsoup4 requests
-          playwright install chromium
-          playwright install-deps chromium
+      - name: Zainstaluj biblioteki Pythona
+        run: pip install playwright beautifulsoup4 requests
+
+      - name: Pobierz wersje Playwrighta do klucza cache
+        id: playwright-ver
+        run: echo "ver=$(python -c 'import importlib.metadata; print(importlib.metadata.version("playwright"))')" >> $GITHUB_OUTPUT
+
+      - name: Cache przegladarki Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-ver.outputs.ver }}
+
+      - name: Zainstaluj Chromium (tylko gdy brak w cache)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: playwright install chromium
+
+      - name: Zainstaluj zaleznosci systemowe Chromium
+        run: playwright install-deps chromium
 
       - name: Uruchom skaner (Tura 1)
         env:
@@ -37,25 +53,41 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add wyslane_oferty.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja ofert (Tura 1)" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja ofert (Tura 1)" && git pull --rebase && git push)
 
   czesc-2:
     needs: czesc-1
     runs-on: ubuntu-latest
     steps:
       - name: Pobierz kod z repozytorium
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Skonfiguruj Pythona
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+          cache: 'pip'
 
-      - name: Zainstaluj biblioteki i przegladarke Chromium
-        run: |
-          pip install playwright beautifulsoup4 requests
-          playwright install chromium
-          playwright install-deps chromium
+      - name: Zainstaluj biblioteki Pythona
+        run: pip install playwright beautifulsoup4 requests
+
+      - name: Pobierz wersje Playwrighta do klucza cache
+        id: playwright-ver
+        run: echo "ver=$(python -c 'import importlib.metadata; print(importlib.metadata.version("playwright"))')" >> $GITHUB_OUTPUT
+
+      - name: Cache przegladarki Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-ver.outputs.ver }}
+
+      - name: Zainstaluj Chromium (tylko gdy brak w cache)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: playwright install chromium
+
+      - name: Zainstaluj zaleznosci systemowe Chromium
+        run: playwright install-deps chromium
 
       - name: Uruchom skaner (Tura 2)
         env:
@@ -68,4 +100,4 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add wyslane_oferty.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja ofert (Tura 2)" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja ofert (Tura 2)" && git pull --rebase && git push)
