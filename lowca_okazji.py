@@ -411,7 +411,7 @@ def uruchom_skan():
             for konf in SZUKANE_PRODUKTY:
                 sprawdz_pepper(page, konf)
 
-            sprawdz_dealsy_rss()
+            sprawdz_dealsy(page)  
         else:
             for fraza in ZAPYTANIA_OLX_TUR_2:
                 if not sprawdz_olx(page, fraza):
