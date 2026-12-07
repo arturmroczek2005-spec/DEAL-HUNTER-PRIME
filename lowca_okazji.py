@@ -343,39 +343,38 @@ def sprawdz_pepper(page, konf):
     except Exception as e:
         print(f"   ⚠️ [Pepper.pl] Błąd: {e}")
 
-def sprawdz_dealsy_rss():
-    url = "https://dealsy.pl/feed/"
+def sprawdz_dealsy():
+    # Pobieramy najnowsze wpisy przez czyste REST API WordPressa (JSON - zero błędów składni XML)
+    url = "https://dealsy.pl/wp-json/wp/v2/posts?per_page=25&_fields=title,link,excerpt"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept": "application/rss+xml, application/xml, text/xml"
+        "Accept": "application/json"
     }
     try:
-        resp = requests.get(url, headers=headers, timeout=10)
-        if resp.status_code != 200 or not resp.text.strip().startswith("<"):
-            print(f"   ℹ️ [Dealsy.pl RSS] Kanał niedostępny (HTTP {resp.status_code}) — pomijam.")
+        resp = requests.get(url, headers=headers, timeout=12)
+        if resp.status_code != 200:
+            print(f"   ℹ️ [Dealsy.pl] API zwróciło HTTP {resp.status_code} — pomijam.")
             return
-        root = ET.fromstring(resp.text.strip())
-        items = root.findall(".//item")
-        print(f"   [Dealsy.pl RSS] Pobrano {len(items)} najnowszych wpisów.")
-        for item in items[:30]:
-            tytul_el = item.find("title")
-            link_el = item.find("link")
-            desc_el = item.find("description")
-            if tytul_el is None or link_el is None:
-                continue
-            tytul = (tytul_el.text or "").strip()
-            link = (link_el.text or "").strip()
-            opis = (desc_el.text or "") if desc_el is not None else ""
+
+        wpisy = resp.json()
+        print(f"   [Dealsy.pl] Pobrano {len(wpisy)} najnowszych wpisów.")
+        for wpis in wpisy:
+            tytul_html = wpis.get("title", {}).get("rendered", "")
+            opis_html = wpis.get("excerpt", {}).get("rendered", "")
+            link = wpis.get("link", "").strip()
+
+            tytul = BeautifulSoup(tytul_html, "html.parser").get_text(" ", strip=True)
+            opis = BeautifulSoup(opis_html, "html.parser").get_text(" ", strip=True)
             pelny_tekst = f"{tytul} {opis}"
 
-            if "wygasł" in pelny_tekst.lower():
+            if not tytul or not link or "wygasł" in pelny_tekst.lower():
                 continue
 
             dopasowanie_ceny = re.search(r"(\d[\d\s]{1,6})\s*zł", pelny_tekst, re.IGNORECASE)
             cena = wyczysc_cene(dopasowanie_ceny.group(1)) if dopasowanie_ceny else None
-            dopasuj_i_wyslij("Dealsy.pl", "OKAZJA / ALERT", tytul, cena, link)
+            dopasuj_i_wyslij(page_global, "Dealsy.pl", "OKAZJA / ALERT", tytul, cena, link)
     except Exception as e:
-        print(f"   ℹ️ [Dealsy.pl RSS] Pominięto: {e}")
+        print(f"   ℹ️ [Dealsy.pl] Błąd pobierania JSON: {e}")
 
 # ==========================================
 # POJEDYNCZY CYKL SKANOWANIA
