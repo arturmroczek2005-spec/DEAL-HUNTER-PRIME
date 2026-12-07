@@ -62,7 +62,7 @@ SZUKANE_PRODUKTY = [
         "min_cena": 180,
         "max_cena": 850,
         "wymagaj": ["ddr5"],
-        "wyklucz": "wyklucz": [
+        "wyklucz": [
             "sodimm", "so-dimm", "laptop", "8gb", "8 gb", "4gb", "4 gb", "2gb", "2 gb",
             "ddr4", "ddr3", "gddr5", "gddr6", "gtx", "rtx", "radeon", "geforce", "karta", "gpu", "uszkodzon"
         ]
