@@ -349,8 +349,7 @@ def sprawdz_pepper(page, konf):
     except Exception as e:
         print(f"   ⚠️ [Pepper.pl] Błąd: {e}")
 
-def sprawdz_dealsy():
-    # Pobieramy najnowsze wpisy przez czyste REST API WordPressa (JSON - zero błędów składni XML)
+def sprawdz_dealsy(page):
     url = "https://dealsy.pl/wp-json/wp/v2/posts?per_page=25&_fields=title,link,excerpt"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -378,7 +377,7 @@ def sprawdz_dealsy():
 
             dopasowanie_ceny = re.search(r"(\d[\d\s]{1,6})\s*zł", pelny_tekst, re.IGNORECASE)
             cena = wyczysc_cene(dopasowanie_ceny.group(1)) if dopasowanie_ceny else None
-            dopasuj_i_wyslij(page_global, "Dealsy.pl", "OKAZJA / ALERT", tytul, cena, link)
+            dopasuj_i_wyslij(page, "Dealsy.pl", "OKAZJA / ALERT", tytul, cena, link)
     except Exception as e:
         print(f"   ℹ️ [Dealsy.pl] Błąd pobierania JSON: {e}")
 
