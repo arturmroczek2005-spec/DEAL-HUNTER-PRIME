@@ -51,7 +51,10 @@ SZUKANE_PRODUKTY = [
         "min_cena": 80,
         "max_cena": 450,
         "wymagaj": ["ddr5"],
-        "wyklucz": ["sodimm", "so-dimm", "laptop", "8gb", "8 gb", "4gb", "ddr4", "ddr3", "uszkodzon"]
+        "wyklucz": [
+            "sodimm", "so-dimm", "laptop", "8gb", "8 gb", "4gb", "4 gb", "2gb", "2 gb",
+            "ddr4", "ddr3", "gddr5", "gddr6", "gtx", "rtx", "radeon", "geforce", "karta", "gpu", "uszkodzone"
+        ]
     },
     {
         "nazwa": "RAM DDR5 32GB",
@@ -59,7 +62,10 @@ SZUKANE_PRODUKTY = [
         "min_cena": 180,
         "max_cena": 850,
         "wymagaj": ["ddr5"],
-        "wyklucz": ["sodimm", "so-dimm", "laptop", "16gb", "8gb", "ddr4", "ddr3", "uszkodzon"]
+        "wyklucz": "wyklucz": [
+            "sodimm", "so-dimm", "laptop", "8gb", "8 gb", "4gb", "4 gb", "2gb", "2 gb",
+            "ddr4", "ddr3", "gddr5", "gddr6", "gtx", "rtx", "radeon", "geforce", "karta", "gpu", "uszkodzon"
+        ]
     },
 
     # --- PAMIĘĆ RAM DDR4 (1x16GB LUB 2x16GB) ---
@@ -72,7 +78,7 @@ SZUKANE_PRODUKTY = [
         "wyklucz": [
             "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
             "2x8", "2x 8", "2 x 8", "kit", "dual", "8gb", "8 gb", "4gb",
-            "ddr5", "ddr3", "uszkodzon"
+            "ddr5", "ddr3", "uszkodzone"
         ]
     },
     {
