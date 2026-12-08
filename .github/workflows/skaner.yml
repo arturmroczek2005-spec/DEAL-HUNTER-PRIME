@@ -55,11 +55,14 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
+          cp wyslane_oferty.json /tmp/wyslane_oferty.json
+          git fetch origin main
+          git reset --hard origin/main
+          cp /tmp/wyslane_oferty.json wyslane_oferty.json
           git add wyslane_oferty.json
           if ! git diff --quiet || ! git diff --staged --quiet; then
             git commit -m "Aktualizacja ofert (Tura 1)"
-            git pull --rebase -X ours
-            git push
+            git push origin main
           fi
 
   czesc-2:
@@ -68,6 +71,8 @@ jobs:
     steps:
       - name: Pobierz kod z repozytorium
         uses: actions/checkout@v5
+        with:
+          ref: main
 
       - name: Skonfiguruj Pythona
         uses: actions/setup-python@v6
@@ -101,9 +106,16 @@ jobs:
           TURA_SKANU: "2"
         run: python lowca_okazji.py
 
-      - name: Zapisz pamiec po turze 2 "Aktualizacja ofert (Tura 2)"
+      - name: Zapisz pamiec po turze 2
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
+          cp wyslane_oferty.json /tmp/wyslane_oferty.json
+          git fetch origin main
+          git reset --hard origin/main
+          cp /tmp/wyslane_oferty.json wyslane_oferty.json
           git add wyslane_oferty.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja ofert (Tura 2)" && git pull --rebase && git push)
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "Aktualizacja ofert (Tura 2)"
+            git push origin main
+          fi
