@@ -5,6 +5,10 @@ on:
     - cron: '23 */2 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: lowca-okazji-skan
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -52,7 +56,11 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add wyslane_oferty.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Aktualizacja ofert (Tura 1)" && git pull --rebase && git push)
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "Aktualizacja ofert (Tura 1)"
+            git pull --rebase -X ours
+            git push
+          fi
 
   czesc-2:
     needs: czesc-1
@@ -93,7 +101,7 @@ jobs:
           TURA_SKANU: "2"
         run: python lowca_okazji.py
 
-      - name: Zapisz pamiec po turze 2
+      - name: Zapisz pamiec po turze 2 "Aktualizacja ofert (Tura 2)"
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
