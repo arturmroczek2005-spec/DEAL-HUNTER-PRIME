@@ -114,5 +114,7 @@
   "https://www.olx.pl/d/oferta/rtx-3080-gaming-z-trio-CID99-ID1dQFTy.html": 1400,
   "dup::OLX::rtx 3080 gaming z trio::1400": 1400,
   "https://www.olx.pl/d/oferta/rtx-3080-suprim-x-10-gb-najlepszy-stan-oryginalne-opakowanie-CID99-ID1dQvua.html": 1400,
-  "dup::OLX::rtx 3080 suprim x 10 gb najlepszy stan oryginalne opakowanie::1400": 1400
+  "dup::OLX::rtx 3080 suprim x 10 gb najlepszy stan oryginalne opakowanie::1400": 1400,
+  "https://www.olx.pl/d/oferta/amd-radeon-rx-6800xt-CID99-ID1dQTFg.html": -750,
+  "dup::OLX::amd radeon rx 6800xt::750": -750
 }
