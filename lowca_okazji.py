@@ -4,7 +4,6 @@ import time
 import random
 import re
 import urllib.parse
-import xml.etree.ElementTree as ET
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
@@ -17,15 +16,44 @@ DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
 TURA_SKANU = os.environ.get("TURA_SKANU", "1")
 PLIK_PAMIECI = "wyslane_oferty.json"
 
+# Dodatkowe słowa odrzucające ofertę, jeśli pojawią się w jej OPISIE
+WYKLUCZ_W_OPISIE = [
+    "uszkodzona", "uszkodzony", "uszkodzone", "na części", "na czesci",
+    "nie działa", "nie włącza się", "po zalaniu", "zalany", "zalana",
+    "wypalony", "wypalone", "wypalenie", "powidoki", "martwe piksele",
+    "artefakty", "brak obrazu", "zbita", "pęknięta", "pęknięty",
+    "bez gwarancji rozruchowej", "sprzedaję jako uszkodzony", "sprzedaje jako uszkodzony"
+]
+
+# Wspólna lista wykluczeń dla kart graficznych
+WYKLUCZ_GPU = [
+    "uszkodzona", "uszkodzony", "uszkodzone", "pudełko", "pudelko", "karton",
+    "komputer", "pc", "laptop", "zestaw", "blok wodny", "waterblock", "chłodzenie",
+    "backplate", "stelaż", "riser", "kabel", "zasilacz", "na części", "na czesci"
+]
+
+# Wspólna lista wykluczeń dla pamięci RAM (płyty główne, karty graficzne, laptopy)
+WYKLUCZ_RAM_BAZA = [
+    "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer", "uszkodzon",
+    # Karty graficzne / VRAM
+    "gtx", "rtx", "radeon", "geforce", "karta", "gpu", "gddr5", "gddr6", "gddr7", "2gb", "2 gb",
+    # Płyty główne i platformy
+    "płyta", "plyta", "główna", "glowna", "motherboard", "mainboard", "mobo",
+    "b650", "b650m", "x670", "x670e", "x870", "a620", "b850",
+    "z690", "z790", "b760", "h610", "b660", "b550", "x570", "a520",
+    "am5", "am4", "lga1700", "lga 1700", "lga1200", "socket", "chipset",
+    "atx", "matx", "micro-atx", "mini-itx", "procesor", "ryzen", "intel", "zestaw"
+]
+
 SZUKANE_PRODUKTY = [
-    # --- KARTY GRAFICZNE ---
+    # --- KARTY GRAFICZNE NVIDIA (RTX 50xx) ---
     {
         "nazwa": "RTX 5060",
         "fraza": "rtx 5060",
         "min_cena": 500,
         "max_cena": 1100,
         "wymagaj": ["5060"],
-        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
+        "wyklucz": WYKLUCZ_GPU
     },
     {
         "nazwa": "RTX 5060 Ti",
@@ -33,7 +61,7 @@ SZUKANE_PRODUKTY = [
         "min_cena": 700,
         "max_cena": 1450,
         "wymagaj": ["5060"],
-        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
+        "wyklucz": WYKLUCZ_GPU
     },
     {
         "nazwa": "RTX 5070",
@@ -41,7 +69,75 @@ SZUKANE_PRODUKTY = [
         "min_cena": 1100,
         "max_cena": 2150,
         "wymagaj": ["5070"],
-        "wyklucz": ["uszkodzona", "uszkodzony", "pudełko", "karton", "komputer", "pc", "laptop", "zestaw", "blok wodny"]
+        "wyklucz": WYKLUCZ_GPU
+    },
+
+    # --- KARTY GRAFICZNE NVIDIA (RTX 40xx / 30xx) ---
+    {
+        "nazwa": "RTX 3080",
+        "fraza": "rtx 3080",
+        "min_cena": 700,
+        "max_cena": 1450,
+        "wymagaj": ["3080"],
+        "wyklucz": WYKLUCZ_GPU + ["3080ti", "3080 ti"]
+    },
+    {
+        "nazwa": "RTX 4070",
+        "fraza": "rtx 4070",
+        "min_cena": 1000,
+        "max_cena": 1750,
+        "wymagaj": ["4070"],
+        "wyklucz": WYKLUCZ_GPU + ["ti", "super"]
+    },
+    {
+        "nazwa": "RTX 4070 Super",
+        "fraza": "rtx 4070 super",
+        "min_cena": 1150,
+        "max_cena": 1950,
+        "wymagaj": ["4070", "super"],
+        "wyklucz": WYKLUCZ_GPU + ["ti"]
+    },
+    {
+        "nazwa": "RTX 4070 Ti",
+        "fraza": "rtx 4070 ti",
+        "min_cena": 1300,
+        "max_cena": 2300,
+        "wymagaj": ["4070"],
+        "wyklucz": WYKLUCZ_GPU
+    },
+
+    # --- KARTY GRAFICZNE AMD RADEON ---
+    {
+        "nazwa": "RX 6800 / 6800 XT",
+        "fraza": "rx 6800",
+        "min_cena": 650,
+        "max_cena": 1300,
+        "wymagaj": ["6800"],
+        "wyklucz": WYKLUCZ_GPU
+    },
+    {
+        "nazwa": "RX 7700 XT",
+        "fraza": "rx 7700 xt",
+        "min_cena": 750,
+        "max_cena": 1400,
+        "wymagaj": ["7700"],
+        "wyklucz": WYKLUCZ_GPU
+    },
+    {
+        "nazwa": "RX 7800 XT",
+        "fraza": "rx 7800 xt",
+        "min_cena": 950,
+        "max_cena": 1650,
+        "wymagaj": ["7800"],
+        "wyklucz": WYKLUCZ_GPU
+    },
+    {
+        "nazwa": "RX 7900 GRE / XT",
+        "fraza": "rx 7900",
+        "min_cena": 1150,
+        "max_cena": 2100,
+        "wymagaj": ["7900"],
+        "wyklucz": WYKLUCZ_GPU
     },
 
     # --- PAMIĘĆ RAM DDR5 (MIN. 16 GB) ---
@@ -51,10 +147,7 @@ SZUKANE_PRODUKTY = [
         "min_cena": 80,
         "max_cena": 450,
         "wymagaj": ["ddr5"],
-        "wyklucz": [
-            "sodimm", "so-dimm", "laptop", "8gb", "8 gb", "4gb", "4 gb", "2gb", "2 gb",
-            "ddr4", "ddr3", "gddr5", "gddr6", "gtx", "rtx", "radeon", "geforce", "karta", "gpu", "uszkodzone"
-        ]
+        "wyklucz": WYKLUCZ_RAM_BAZA + ["8gb", "8 gb", "4gb", "4 gb", "ddr4", "ddr3"]
     },
     {
         "nazwa": "RAM DDR5 32GB",
@@ -62,10 +155,7 @@ SZUKANE_PRODUKTY = [
         "min_cena": 180,
         "max_cena": 850,
         "wymagaj": ["ddr5"],
-        "wyklucz": [
-            "sodimm", "so-dimm", "laptop", "8gb", "8 gb", "4gb", "4 gb", "2gb", "2 gb",
-            "ddr4", "ddr3", "gddr5", "gddr6", "gtx", "rtx", "radeon", "geforce", "karta", "gpu", "uszkodzon"
-        ]
+        "wyklucz": WYKLUCZ_RAM_BAZA + ["16gb", "8gb", "ddr4", "ddr3"]
     },
 
     # --- PAMIĘĆ RAM DDR4 (1x16GB LUB 2x16GB) ---
@@ -75,10 +165,8 @@ SZUKANE_PRODUKTY = [
         "min_cena": 45,
         "max_cena": 130,
         "wymagaj": ["ddr4"],
-        "wyklucz": [
-            "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
-            "2x8", "2x 8", "2 x 8", "kit", "dual", "8gb", "8 gb", "4gb",
-            "ddr5", "ddr3", "uszkodzone"
+        "wyklucz": WYKLUCZ_RAM_BAZA + [
+            "2x8", "2x 8", "2 x 8", "kit", "dual", "8gb", "8 gb", "4gb", "ddr5", "ddr3"
         ]
     },
     {
@@ -87,10 +175,19 @@ SZUKANE_PRODUKTY = [
         "min_cena": 90,
         "max_cena": 250,
         "wymagaj": ["ddr4"],
-        "wyklucz": [
-            "sodimm", "so-dimm", "laptop", "notebook", "ecc", "serwer",
-            "1x32", "1x 32", "4x8", "4x 8", "single", "8gb", "8 gb",
-            "ddr5", "ddr3", "uszkodzon"
+        "wyklucz": WYKLUCZ_RAM_BAZA + [
+            "1x32", "1x 32", "4x8", "4x 8", "single", "8gb", "8 gb", "ddr5", "ddr3"
+        ]
+    },
+    {
+        "nazwa": "RAM DDR4 32GB (1 kość)",
+        "fraza": "ddr4 32gb",
+        "min_cena": 90,
+        "max_cena": 260,
+        "wymagaj": ["ddr4", "32"],
+        "wyklucz": WYKLUCZ_RAM_BAZA + [
+            "2x16", "2x 16", "2 x 16", "4x8", "4x 8", "kit", "dual",
+            "16gb", "16 gb", "8gb", "8 gb", "4gb", "ddr5", "ddr3"
         ]
     },
 
@@ -123,7 +220,7 @@ SZUKANE_PRODUKTY = [
         "nazwa": "Monitor AOC Q27G41ZDF OLED",
         "fraza": "Q27G41ZDF",
         "min_cena": 400,
-        "max_cena": 900,
+        "max_cena": 1000,
         "wymagaj": ["q27g41", "aoc"],
         "wyklucz": [
             "uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "stojak",
@@ -134,7 +231,7 @@ SZUKANE_PRODUKTY = [
         "nazwa": "Inne Monitory OLED 27 cali (QD-OLED / WOLED)",
         "fraza": "monitor oled 27",
         "min_cena": 400,
-        "max_cena": 900,
+        "max_cena": 1000,
         "wymagaj": ["oled"],
         "wyklucz": [
             "uszkodzony", "wypalony", "zasilacz", "kabel", "uchwyt", "stojak",
@@ -157,8 +254,14 @@ SZUKANE_PRODUKTY = [
     }
 ]
 
-ZAPYTANIA_OLX_TUR_1 = ["rtx 5060", "rtx 5070", "ddr5", "ddr4 16gb"]
-ZAPYTANIA_OLX_TUR_2 = ["rog flow", "monitor oled 27"]
+ZAPYTANIA_OLX_TUR_1 = [
+    "rtx 5060", "rtx 5070", "rtx 4070", "rtx 3080",
+    "ddr5", "ddr4 16gb", "ddr4 32gb"
+]
+ZAPYTANIA_OLX_TUR_2 = [
+    "rx 6800", "rx 7700 xt", "rx 7800 xt", "rx 7900",
+    "rog flow", "monitor oled 27"
+]
 
 # ==========================================
 # OBSŁUGA PAMIĘCI (SŁOWNIK {LINK: CENA})
@@ -178,11 +281,10 @@ def wczytaj_pamiec():
     return {}
 
 def zapisz_pamiec(wyslane_dict):
-    elementy = list(wyslane_dict.items())[-2500:]
+    elementy = list(wyslane_dict.items())[-3000:]
     slownik = dict(elementy)
-    zawartosc = slownik if slownik else "Nothing here, Go Along...."
     with open(PLIK_PAMIECI, "w", encoding="utf-8") as f:
-        json.dump(zawartosc, f, indent=2, ensure_ascii=False)
+        json.dump(slownik, f, indent=2, ensure_ascii=False)
 
 WYSŁANE_OFERTY = wczytaj_pamiec()
 WYSLANE_W_TEJ_SESJI = set()
@@ -224,27 +326,68 @@ def wyslij_powiadomienie(zrodlo, typ_oferty, produkt_nazwa, tytul, cena, link, s
     else:
         print("   ⚠️ UWAGA: Brak DISCORD_WEBHOOK_URL!")
 
-def dopasuj_i_wyslij(zrodlo, typ_oferty, tytul, cena, link):
+def sprawdz_opis_oferty(page, link, konf):
+    """Wchodzi w konkretną ofertę dopiero po przejściu filtrów tytułu i ceny, aby zweryfikować opis."""
+    try:
+        resp = page.goto(link, wait_until="domcontentloaded", timeout=15000)
+        page.wait_for_timeout(1000)
+        if not resp or resp.status in (403, 429, 503):
+            return True
+
+        soup = BeautifulSoup(page.content(), "html.parser")
+        opis_el = (
+            soup.select_one('[data-cy="ad_description"]')
+            or soup.select_one('[data-testid="ad_description"]')
+            or soup.select_one(".userHtml")
+        )
+        tekst_opisu = opis_el.get_text(" ", strip=True).lower() if opis_el else soup.get_text(" ", strip=True).lower()
+
+        wszystkie_wykluczenia = set(w.lower() for w in WYKLUCZ_W_OPISIE)
+        for zakazane in wszystkie_wykluczenia:
+            if zakazane in tekst_opisu:
+                print(f"   🗑️ Odrzucono po sprawdzeniu opisu (znaleziono '{zakazane}'): {link}")
+                return False
+        return True
+    except Exception as e:
+        print(f"   ⚠️ Nie udało się sprawdzić opisu ({e}) — przepuszczam ofertę.")
+        return True
+
+def dopasuj_i_wyslij(page, zrodlo, typ_oferty, tytul, cena, link):
     if not link or cena is None:
         return
 
-    czysty_link = link.split("#")[0].split("?")[0]
-    klucz_sesji = (tytul.lower().strip(), cena)
-    if klucz_sesji in WYSLANE_W_TEJ_SESJI:
+    czysty_link = link.split("#")[0].split("?")[0].rstrip("/")
+    tytul_norm = re.sub(r"\s+", " ", tytul.lower().strip())
+    klucz_sesji = (tytul_norm, cena)
+    klucz_duplikatu = f"dup::{zrodlo}::{tytul_norm}::{cena}"
+
+    if klucz_sesji in WYSLANE_W_TEJ_SESJI or klucz_duplikatu in WYSŁANE_OFERTY:
         return
 
     for konf in SZUKANE_PRODUKTY:
         if czy_pasuje(tytul, cena, konf):
+            # 1. Oferta nowa
             if czysty_link not in WYSŁANE_OFERTY:
-                WYSŁANE_OFERTY[czysty_link] = cena
                 WYSLANE_W_TEJ_SESJI.add(klucz_sesji)
-                wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, czysty_link)
-            else:
-                poprzednia_cena = WYSŁANE_OFERTY[czysty_link]
-                if isinstance(poprzednia_cena, (int, float)) and poprzednia_cena > 0 and cena < poprzednia_cena:
+                if sprawdz_opis_oferty(page, czysty_link, konf):
                     WYSŁANE_OFERTY[czysty_link] = cena
+                    WYSŁANE_OFERTY[klucz_duplikatu] = cena
+                    wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, czysty_link)
+                else:
+                    WYSŁANE_OFERTY[czysty_link] = -cena
+                    WYSŁANE_OFERTY[klucz_duplikatu] = -cena
+            # 2. Oferta już widziana — sprawdzamy czy cena spadła
+            else:
+                poprzednia_cena = abs(WYSŁANE_OFERTY[czysty_link]) if isinstance(WYSŁANE_OFERTY[czysty_link], (int, float)) else 0
+                if poprzednia_cena > 0 and cena < poprzednia_cena:
                     WYSLANE_W_TEJ_SESJI.add(klucz_sesji)
-                    wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, czysty_link, stara_cena=poprzednia_cena)
+                    if sprawdz_opis_oferty(page, czysty_link, konf):
+                        WYSŁANE_OFERTY[czysty_link] = cena
+                        WYSŁANE_OFERTY[klucz_duplikatu] = cena
+                        wyslij_powiadomienie(zrodlo, typ_oferty, konf["nazwa"], tytul, cena, czysty_link, stara_cena=poprzednia_cena)
+                    else:
+                        WYSŁANE_OFERTY[czysty_link] = -cena
+                        WYSŁANE_OFERTY[klucz_duplikatu] = -cena
             break
 
 def wyczysc_cene(tekst_ceny):
@@ -272,6 +415,8 @@ def czy_pasuje(tytul, cena, konfiguracja):
         return False
     if konfiguracja["nazwa"] == "RTX 5060 Ti" and "ti" not in tytul_lower:
         return False
+    if konfiguracja["nazwa"] == "RTX 4070 Ti" and "ti" not in tytul_lower:
+        return False
 
     if konfiguracja["nazwa"] == "RAM DDR4 32GB (2x16GB)":
         if "32gb" not in tytul_lower.replace(" ", "") and "2x16" not in tytul_lower.replace(" ", ""):
@@ -294,7 +439,7 @@ def pobierz_html(page, url, nazwa_zrodla, czekaj_ms=1400):
     return BeautifulSoup(page.content(), "html.parser")
 
 # ==========================================
-# SKANERY (OLX + PEPPER.PL + DEALSY.PL RSS)
+# SKANERY (OLX + PEPPER.PL + DEALSY.PL)
 # ==========================================
 
 def sprawdz_olx(page, fraza):
@@ -315,7 +460,7 @@ def sprawdz_olx(page, fraza):
                 cena = wyczysc_cene(cena_el.get_text())
                 href = link_el.get("href")
                 link = href if href.startswith("http") else f"https://www.olx.pl{href}"
-                dopasuj_i_wyslij("OLX", "OGŁOSZENIE", tytul, cena, link)
+                dopasuj_i_wyslij(page, "OLX", "OGŁOSZENIE", tytul, cena, link)
         return True
     except Exception as e:
         print(f"   ⚠️ [OLX: {fraza}] Błąd: {e}")
@@ -345,7 +490,7 @@ def sprawdz_pepper(page, konf):
                 cena = wyczysc_cene(cena_el.get_text())
                 href = tytul_el.get("href")
                 link = href if href.startswith("http") else f"https://www.pepper.pl{href}"
-                dopasuj_i_wyslij("Pepper.pl", "PROMOCJA / SKLEP", tytul, cena, link)
+                dopasuj_i_wyslij(page, "Pepper.pl", "PROMOCJA / SKLEP", tytul, cena, link)
     except Exception as e:
         print(f"   ⚠️ [Pepper.pl] Błąd: {e}")
 
@@ -411,7 +556,7 @@ def uruchom_skan():
             for konf in SZUKANE_PRODUKTY:
                 sprawdz_pepper(page, konf)
 
-            sprawdz_dealsy(page)  
+            sprawdz_dealsy(page)
         else:
             for fraza in ZAPYTANIA_OLX_TUR_2:
                 if not sprawdz_olx(page, fraza):
