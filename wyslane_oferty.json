@@ -30,7 +30,7 @@
   "https://www.pepper.pl/promocje/goodram-irdm-ddr5-32gb-2x16gb-6000mt-cl30-1401811": 2343,
   "https://www.olx.pl/d/oferta/laptop-asus-rog-flow-x13-r7-16gb-512ssd-rtx3050ti-w11-ekran-dotykowy-2w1-360-dziala-w-funkcji-tableta-CID99-ID1d8e7n.html": 3200,
   "https://www.olx.pl/d/oferta/asus-rog-flow-x16-gv601re-uzywany-CID99-ID1dAvbv.html": 3790,
-  "https://www.olx.pl/d/oferta/asus-rog-flow-x13-CID99-ID1dtGfL.html": 2750,
+  "https://www.olx.pl/d/oferta/asus-rog-flow-x13-CID99-ID1dtGfL.html": 2200,
   "https://www.olx.pl/d/oferta/2-ostrze-philips-oneblade-360-CID3647-ID1dAkBl.html": 62,
   "https://www.olx.pl/d/oferta/ostrza-do-oneblade-phillips-zestaw-2-sztuki-nowe-CID99-ID1dAiMj.html": 34,
   "https://www.olx.pl/d/oferta/ostrza-wymienne-do-golarki-philips-oneblade-qp230-50-2-sztuki-CID3647-ID1bkEmj.html": 58,
@@ -132,5 +132,8 @@
   "https://www.olx.pl/d/oferta/karta-graficzna-pny-geforce-rtx-3080-xlr8-10gb-gddr6x-CID99-ID1dRGVP.html": 1299,
   "dup::OLX::karta graficzna pny geforce rtx 3080 xlr8 10gb gddr6x::1299": 1299,
   "https://www.olx.pl/d/oferta/karta-graficzna-msi-geforce-rtx-3080-10gb-gaming-trio-z-CID99-ID1dRirA.html": 1200,
-  "dup::OLX::karta graficzna msi geforce rtx 3080 10gb gaming trio z::1200": 1200
+  "dup::OLX::karta graficzna msi geforce rtx 3080 10gb gaming trio z::1200": 1200,
+  "https://www.olx.pl/d/oferta/monitor-msi-mag-346cq-34-va-180hz-3440x1440-zamienie-na-intel-arc-b580-rx-7600-xt-rx-7700-xt-rx-7800-xt-rx-9060-xt-16-gb-rtx-4060-ti-16gb-CID99-ID18N5P5.html": 1000,
+  "dup::OLX::monitor msi mag 346cq 34\" va 180hz 3440x1440 | zamienię na intel arc b580, rx 7600 xt, rx 7700 xt, rx 7800 xt, rx 9060 xt 16 gb, rtx 4060 ti 16gb::1000": 1000,
+  "dup::OLX::asus rog flow x13::2200": 2200
 }
