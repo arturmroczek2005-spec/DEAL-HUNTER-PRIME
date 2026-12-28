@@ -141,5 +141,9 @@
   "https://www.olx.pl/d/oferta/rtx-4070-super-oc-12gb-CID99-ID1dSgXn.html": 1600,
   "dup::OLX::rtx 4070 super oc 12gb::1600": 1600,
   "https://www.olx.pl/d/oferta/asus-proart-geforce-rtx-4070-ti-super-16gb-karta-graficzna-nvidia-CID99-ID1dSa7d.html": 2100,
-  "dup::OLX::asus proart geforce rtx 4070 ti super 16gb - karta graficzna nvidia::2100": 2100
+  "dup::OLX::asus proart geforce rtx 4070 ti super 16gb - karta graficzna nvidia::2100": 2100,
+  "https://www.olx.pl/d/oferta/karta-graficzna-amd-radeon-rx-6800-xt-16-gb-CID99-ID1dSeiP.html": 899,
+  "dup::OLX::karta graficzna amd radeon rx 6800 xt 16 gb::899": 899,
+  "https://www.olx.pl/d/oferta/sapphire-nitro-amd-radeon-rx-7800-xt-16gb-CID99-ID1dRZRX.html": -1450,
+  "dup::OLX::sapphire nitro+ amd radeon rx 7800 xt 16gb::1450": -1450
 }
