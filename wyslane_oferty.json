@@ -160,5 +160,13 @@
   "dup::OLX::asus radeon rx 7800 xt tuf 16gb oc::1100": 1100,
   "dup::OLX::asus rog flow x13 r7 5800hs 16gb 1tb rtx 3050::2340": -2340,
   "https://www.olx.pl/d/oferta/karta-graficzna-apple-nvidia-geforce-6800-ultra-mac-CID99-ID11q7tl.html": 999,
-  "dup::OLX::karta graficzna apple nvidia geforce 6800 ultra mac::999": 999
+  "dup::OLX::karta graficzna apple nvidia geforce 6800 ultra mac::999": 999,
+  "https://www.olx.pl/d/oferta/msi-geforce-rtx-5060-ventus-2x-CID99-ID1dTQrI.html": 999,
+  "dup::OLX::msi geforce rtx 5060 ventus 2x::999": 999,
+  "https://www.olx.pl/d/oferta/karta-graficzna-asus-tuf-gaming-geforce-rtx-5070-12gb-gddr7-CID99-ID1dTDEI.html": 1750,
+  "dup::OLX::karta graficzna asus tuf gaming geforce rtx 5070 12gb gddr7::1750": 1750,
+  "https://www.olx.pl/d/oferta/nvidia-geforce-rtx-4070-ti-12-gb-gddr6x-CID99-ID1dTItQ.html": 1850,
+  "dup::OLX::nvidia geforce rtx 4070 ti 12 gb gddr6x::1850": 1850,
+  "https://www.olx.pl/d/oferta/karta-graficzna-asus-tuf-gaming-geforce-rtx-4070-ti-oc-CID99-ID1dTD8X.html": 1500,
+  "dup::OLX::karta graficzna asus tuf gaming geforce rtx 4070 ti oc::1500": 1500
 }
