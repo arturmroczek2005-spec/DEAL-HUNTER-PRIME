@@ -172,5 +172,7 @@
   "https://www.olx.pl/d/oferta/gigabyte-rx-6800-xt-aorus-master-16gb-CID99-ID1dTPhU.html": 1200,
   "dup::OLX::gigabyte rx 6800 xt aorus master 16gb::1200": 1200,
   "https://www.olx.pl/d/oferta/rtx-4070-ti-super-CID99-ID1dTYHm.html": 2150,
-  "dup::OLX::rtx 4070 ti super::2150": 2150
+  "dup::OLX::rtx 4070 ti super::2150": 2150,
+  "https://www.olx.pl/d/oferta/amd-ryzen-9-7900x3d-12-rdzeni-am5-3d-v-cache-z-ovp-CID99-ID1dTIub.html": 1200,
+  "dup::OLX::amd ryzen 9 7900x3d 12 rdzeni am5 3d v-cache z ovp::1200": 1200
 }
